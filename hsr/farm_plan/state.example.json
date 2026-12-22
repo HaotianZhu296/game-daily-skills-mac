@@ -1,0 +1,35 @@
+{
+  "_comment": "Example only. Normally created by: farm_manager.py set-target <角色名>. Copy to state.json and edit.",
+  "character": "角色A",
+  "query": "角色A",
+  "src_character": "<SRC character id>",
+  "cone": null,
+  "build": "<build name from guide>",
+  "outer": {
+    "set": "<遗器套装>",
+    "stage_cn": "<侵蚀隧洞关卡>",
+    "src_id": "<SRC dungeon id>"
+  },
+  "inner": {
+    "set": "<位面饰品套装>",
+    "stage_cn": "<饰品提取关卡>",
+    "src_id": "<SRC ornament id>"
+  },
+  "inner_options": [],
+  "falala_source": null,
+  "phase": "materials",
+  "next_relic_side": "outer",
+  "weekly_needed": false,
+  "weekly_dungeon": null,
+  "target_set_at": null,
+  "materials_done_at": null,
+  "last_pre_run": null,
+  "last_post_run": null,
+  "scan_seen_date": null,
+  "history": [],
+  "updated": null,
+  "queue": [
+    "角色B"
+  ],
+  "post_queue_relic_override": null
+}

@@ -1,0 +1,37 @@
+# runtime state and personal data
+**/state.json
+**/state.json.*
+**/warehouse_inventory.json
+**/jades.csv
+**/raindrops.csv
+**/stage_rotation.csv
+config/
+instances/
+
+# logs, screenshots, caches
+log/
+logs/
+*.log
+*.png
+**/cache/
+__pycache__/
+*.pyc
+
+# backups and temp files
+*.bak
+*.bak-*
+*.tmp
+*.resume_backup
+*.pre_farm.bak
+
+# build outputs
+*.dylib
+ocr
+hide_app
+frontwatch
+probe
+.venv/
+
+# macOS
+.DS_Store
+._*

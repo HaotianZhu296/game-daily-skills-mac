@@ -1,0 +1,12 @@
+{
+  "_comment": "Example only. Normally created by: farm_manager.py set-queue <角色1> [角色2 ...]. Copy to state.json and edit.",
+  "version": 1,
+  "active": null,
+  "queue": [
+    "角色A",
+    "角色B"
+  ],
+  "completed": [],
+  "ready_to_notify": [],
+  "updated_at": null
+}
