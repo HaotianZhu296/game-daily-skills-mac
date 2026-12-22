@@ -8,6 +8,63 @@
 
 “后台无感”指：模拟器和自动化工具在后台启动、不抢前台焦点；只把模拟器内 Android 音量静音，不改 Mac 系统音量；成功与否按日志和游戏内数据如实判定，而不是看进程是否退出。
 
+## 让 AI 帮你安装
+
+把下面代码块里的内容整段复制，发给你常用的 AI 助手（需要它能在你的电脑上执行命令），它会先检查你的电脑环境，再按系统选择安装方式：
+
+- macOS：按本仓库的 macOS + MuMuPlayer Pro 路线安装。
+- Windows：如果已经装了某个游戏的官方 PC 客户端，就用 PC 客户端，不需要模拟器；没有 PC 客户端时，可以用已有的模拟器，或在你同意后安装模拟器。
+- 运行方式与本仓库脚本不同时，AI 会参考对应的上游开源项目来适配，并记录所做的改动。
+
+注意：本仓库自带的脚本只在 macOS（Apple Silicon）+ MuMuPlayer Pro 上验证过，仓库里没有经过测试的 Windows 或 PC 客户端实现；Windows 和 PC 客户端路线由 AI 基于上游项目适配。详细规则和上游项目的平台支持见 [INSTALL_FOR_AI.md](INSTALL_FOR_AI.md)。环境检查可以用只读脚本 `python3 tools/detect_env.py`。
+
+```text
+请帮我安装这个游戏每日自动化项目：https://github.com/HaotianZhu296/game-daily-skills-mac
+先阅读仓库的 README.md、INSTALL_FOR_AI.md 和 skills/ 下对应游戏的 SKILL.md，再按下面的步骤执行。
+
+1. 检查这台电脑
+   - 检测操作系统和 CPU 架构（macOS Apple Silicon / Intel、Windows x64 / ARM、Linux 等）。
+   - 如果仓库里有 tools/detect_env.py，先运行 python3 tools/detect_env.py（Windows 上可能是 python 或 py）。它只读取信息，不安装、不启动任何东西。没有 Python 时就用系统命令自己检查。
+   - 检查 git、Python、adb、OCR 是否可用：macOS 看有没有 swiftc（用来编译仓库里的 Vision OCR）；Windows 看上游工具是否自带 OCR。不要假设任何绝对路径，按实际检测到的位置来。
+
+2. 按游戏检查已安装的东西（星穹铁道、重返未来：1999、绝区零分别检查）
+   - Windows：检查该游戏的官方 PC 客户端是否已安装（开始菜单、卸载列表、常见安装目录如 HoYoPlay 下的游戏目录；没找到时再搜一下其他盘里的 StarRail.exe、ZenlessZoneZero.exe、reverse1999-launcher.exe）。
+   - 检查有没有 Android 模拟器：macOS 看 MuMuPlayer Pro；Windows 看 MuMu、雷电、蓝叠等。
+   - 检查 StarRailCopilot、M9A、OneDragon 是否已经装过。
+
+3. 为每个游戏选择运行方式
+   - macOS：使用本仓库的 macOS + MuMuPlayer Pro 脚本和 Skill，按其步骤安装配置。
+   - Windows 且该游戏已装官方 PC 客户端：使用 PC 客户端，不要安装、也不要要求安装模拟器。
+     · 重返未来：1999 用 M9A 连接国际服 PC 端。
+     · 绝区零用 ZenlessZoneZero-OneDragon（仅支持 Windows，操作 PC 客户端）。
+     · 星穹铁道的 StarRailCopilot 围绕模拟器设计，用桌面端时游戏窗口需要保持在前台。请向我说明，由我决定怎么做，不要擅自改装或安装模拟器。
+   - Windows 且该游戏没有 PC 客户端：已有模拟器就用模拟器加对应的上游工具；没有模拟器时先问我是否同意安装。绝区零在 Windows 上可以建议我改用 PC 客户端并用 OneDragon。
+   - 其他系统：只做检查并报告，说明可行方案，由我决定。
+
+4. 安装
+   - 缺少的依赖（git、Python、adb 等）告诉我缺什么、怎么装；需要安装软件或修改系统设置前先征得我同意。
+   - 运行方式与本仓库的 macOS 脚本不同时（Windows、PC 客户端），安装对应的上游项目，并按它当前的官方文档来做，不要从零自己写：
+     StarRailCopilot https://github.com/LmeSzinc/StarRailCopilot
+     M9A https://github.com/MAA1999/M9A
+     ZenlessZoneZero-OneDragon https://github.com/OneDragon-Anything/ZenlessZoneZero-OneDragon
+   - 安装前先核对上游项目当前声明的平台支持，不要声称它支持文档里没写的平台或功能。
+   - 本仓库的脚本只在 macOS + MuMuPlayer Pro 上验证过，仓库里没有经过测试的 Windows 或 PC 客户端实现。你为适配所做的每处改动，都记录到本机的一个适配说明文件里（改了什么、为什么、参考了哪个上游项目）。
+   - 本仓库里的养成队列等配置是示例，不要照搬别人的角色；问我要养哪些角色，或者先只配置每日任务。
+
+5. 验证（只做 dry check，不正式跑每日）
+   - 确认工具能启动、能识别到模拟器或 PC 客户端、依赖齐全。
+   - 不要为了验证而消耗体力、理智或电量，验证阶段只做检查，不执行每日任务。
+
+6. 向我汇报
+   - 检测到的系统、架构、已装的 PC 客户端 / 模拟器 / 工具；
+   - 每个游戏选择了哪条路线以及原因；
+   - 已完成的安装、做过的适配；
+   - 还需要我自己做的事（例如登录游戏账号、首次进入游戏、授权）。
+   - 登录由我自己完成，需要登录时把窗口显示到前台让我看到。
+
+安全规则：绝不花费星琼、古老梦华、菲林底片等付费货币，也不使用它们兑换体力；绝不打印、记录或上传密码、验证码、Cookie 或 token；未经我同意不安装软件、不删除文件、不修改系统设置。
+```
+
 ## 安装 Skills
 
 ```bash
@@ -50,10 +107,13 @@ npx skills add <owner>/game-daily-skills-mac --skill hsr-auto-daily-mac
         ├── kornblume_lookup.py          # 读取 Kornblume 公开数据计算角色养成材料
         ├── farm_manager.py              # 材料养成队列：pre-run / post-run / set-queue / 通知
         └── state.example.json
-└── zzz/                                 # 复制到 ~/ZZZDaily/（依赖 ~/M9A/common.sh 与 ~/M9A/ocr）
+├── zzz/                                 # 复制到 ~/ZZZDaily/（依赖 ~/M9A/common.sh 与 ~/M9A/ocr）
     ├── run_daily.sh                     # 后台启动 MuMu → 隐藏/静音守护 → 跑 zzz_daily.py（最多 2 次）→ 记录菲林
     ├── zzz_daily.py                     # ADB 截屏 + Vision OCR 状态机：进游戏、读菲林、每日事项、活跃度校验
     └── stop.sh                          # 停止绝区零日常并关闭游戏 / MuMu
+├── tools/
+│   └── detect_env.py                    # 只读环境检查：系统、架构、依赖、模拟器、PC 客户端、已装上游工具
+└── INSTALL_FOR_AI.md                    # 给 AI 的安装指南：验证范围、上游平台支持、运行环境选择规则
 ```
 
 ## 配置说明
@@ -65,9 +125,11 @@ npx skills add <owner>/game-daily-skills-mac --skill hsr-auto-daily-mac
 - `state.json`、仓库库存、日志和截图都属于个人运行数据，已被 `.gitignore` 排除，请勿提交。
 - 应用 SRC 补丁：`cd ~/StarRailCopilot && git apply /path/to/src_planner_fixes.diff`（补丁基于 SRC 提交 `16f49e3`，SRC 更新后可能需要重新合并）。
 
-## Windows
+## Windows 与 PC 客户端
 
-作者没有 Windows 电脑，因此目前只支持 macOS。欢迎社区贡献 Windows 适配。
+本仓库自带的脚本只在 macOS（Apple Silicon）+ MuMuPlayer Pro 上验证过，仓库里没有经过测试的 Windows 脚本或 PC 客户端实现。
+
+Windows 用户可以用上面「让 AI 帮你安装」的提示词，让 AI 检查电脑并适配：已装官方 PC 客户端的游戏优先用 PC 客户端，不需要模拟器；没有 PC 客户端时再用模拟器。适配基于上游项目：重返未来1999 用 [M9A](https://github.com/MAA1999/M9A)（支持 Windows，可连接国际服 PC 端），绝区零用 [ZenlessZoneZero-OneDragon](https://github.com/OneDragon-Anything/ZenlessZoneZero-OneDragon)（仅 Windows，操作 PC 客户端），星穹铁道用 [StarRailCopilot](https://github.com/LmeSzinc/StarRailCopilot)（支持 Windows，围绕模拟器运行）。欢迎社区贡献经过测试的 Windows 适配。
 
 ## 许可
 
