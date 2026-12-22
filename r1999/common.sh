@@ -360,6 +360,10 @@ prepare_game(){
     if grep -q "邮件" "$txt" && grep -q "仓库" "$txt"; then
       log "prepare: main screen reached ($(( $(date +%s)-t0 ))s)"; return 0
     fi
+    if grep -q "活动公告" "$txt"; then
+      log "prepare: announcement popup -> tap close"
+      tap_norm 0.91 0.15; sleep 2; continue
+    fi
     if [ "$(wc -l < "$txt")" -le 8 ] && grep -qE "^[0-9. ]+ [0-9. ]+ [0-9. ]+ [0-9. ]+ V[34]\." "$txt" && ! grep -qE "资源|下载|加载|Loading" "$txt"; then
       TITLE_TAPS=$((${TITLE_TAPS:-0}+1))
       if [ $TITLE_TAPS -le 6 ]; then log "prepare: title screen -> tap START"; tap_norm 0.5 0.75; sleep 6; continue; fi
