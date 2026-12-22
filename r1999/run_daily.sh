@@ -11,6 +11,7 @@ echo $$ > "$PIDFILE"
 FARM_MODE="DAILY_DEFAULT"
 DONE=0
 finish_daily(){
+  if [ -n "${GUIDE_WATCH_PID:-}" ]; then kill "$GUIDE_WATCH_PID" >/dev/null 2>&1 || true; fi
   python3 "$M9A_DIR/instance_tasks.py" restore >/dev/null 2>&1 || true
   if [ "${FARM_MODE:-DAILY_DEFAULT}" = "FARM_PLAN" ] && [ -x "$M9A_DIR/farm_plan/farm_manager.py" ]; then
     python3 "$M9A_DIR/farm_plan/farm_manager.py" post-run --rc "${DONE:-0}" >> "$LOG" 2>&1 || true
@@ -49,6 +50,14 @@ MLOG="$LOGDIR/mfaa-$(date +%Y%m%d-%H%M).log"
 log "starting M9A GUI (MFAA) autostart, instance=$INSTANCE, log=$MLOG"
 cd "$M9A_DIR"; DYLD_INSERT_LIBRARIES="$NOACT" "$MFAA_BIN" --autostart -i "$INSTANCE" > "$MLOG" 2>&1 &
 MPID=$!
+# 荒原新手引导看门狗：识别「点击可进入原料站。」等引导并点击高亮目标（2026-12-22 卡住问题）
+GUIDE_WATCH_PID=""
+if [ "${GUIDE_WATCH_DISABLE:-0}" != "1" ] && [ -x "$M9A_DIR/guide_watch.sh" ]; then
+  mv -f "$LOGDIR/.guide_watch.status" "$HOME/.Trash/.guide_watch.status.$(date +%s)" 2>/dev/null || true
+  "$M9A_DIR/guide_watch.sh" $$ >/dev/null 2>&1 < /dev/null &
+  GUIDE_WATCH_PID=$!
+  log "guide_watch started (pid $GUIDE_WATCH_PID)"
+fi
 SECS=0; DONE=0; RESUME=0; MAX_RESUME=2
 while :; do
   while kill -0 $MPID 2>/dev/null; do
@@ -79,4 +88,46 @@ done
 python3 "$M9A_DIR/instance_tasks.py" restore >/dev/null 2>&1 || true
 pkill -TERM -f "$MFAA_BIN" 2>/dev/null || true; sleep 2; ensure_main || true; capture_raindrops after
 sleep 3
-log "=== run_daily end ==="
+# ---- 结果核对：停滞/引导未清除/超时 不能被当作成功 ----
+if [ -n "${GUIDE_WATCH_PID:-}" ]; then
+  kill "$GUIDE_WATCH_PID" >/dev/null 2>&1 || true; sleep 1
+  GUIDE_WATCH_PID=""
+fi
+RC=0
+GUIDE_STATUS="$(cat "$LOGDIR/.guide_watch.status" 2>/dev/null || echo none)"
+if [ "$DONE" != 1 ]; then RC=1; log "RESULT: NOT COMPLETED (M9A did not report all tasks completed)"; fi
+if [ "$GUIDE_STATUS" = "UNRESOLVED" ] || [ "$GUIDE_STATUS" = "ACTIVE" ]; then RC=1; log "RESULT: wilderness guide still unresolved (status=$GUIDE_STATUS)"; fi
+# 收取荒原 若耗时异常（正常约 1 分钟；引导卡住时 12/21 约 19 分钟、12/22 约 48 分钟），记录并判为失败
+W_INFO="$(python3 - "$LOGDIR" <<'PY2'
+import glob, os, re, sys, datetime as dt
+logdir = sys.argv[1]
+day = dt.date.today().strftime("%Y%m%d")
+files = sorted(glob.glob(os.path.join(logdir, "mfaa-%s*.log" % day)), key=os.path.getmtime)
+start = end = None
+for f in files:
+    cur = None
+    for line in open(f, errors="ignore"):
+        m = re.search(r"^\[(\S+ \S+)\].*开始任务：(\S+)", line)
+        if m:
+            if cur == "收取荒原" and start is not None and end is None:
+                end = m.group(1)
+            cur = m.group(2)
+            if cur == "收取荒原" and start is None:
+                start = m.group(1)
+            continue
+        if cur == "收取荒原" and end is None and ("队列任务完成" in line or "任务已全部完成" in line or "任务失败" in line or "子任务运行失败" in line):
+            end = line[1:20]
+if start and end:
+    fmt = "%Y-%m-%d %H:%M:%S"
+    secs = int((dt.datetime.strptime(end[:19], fmt) - dt.datetime.strptime(start[:19], fmt)).total_seconds())
+    print(secs)
+PY2
+)"
+if [ -n "$W_INFO" ]; then
+  log "check: 收取荒原 took ${W_INFO}s (guide_watch status=$GUIDE_STATUS)"
+  if [ "$W_INFO" -gt 600 ]; then RC=1; log "RESULT: 收取荒原 stalled (${W_INFO}s > 600s)"; fi
+else
+  log "check: 收取荒原 timing unavailable (guide_watch status=$GUIDE_STATUS)"
+fi
+log "=== run_daily end (rc=$RC) ==="
+exit $RC
