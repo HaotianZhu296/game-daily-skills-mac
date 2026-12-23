@@ -218,6 +218,8 @@ def task_list(mode, need_weekly):
 
 
 def decide_mode(state):
+    if state.get("phase") == "character_relic":
+        return "outer"
     if state.get("phase") == "relics":
         ov = state.get("post_queue_relic_override")
         if ov and ov.get("mode") in ("inner", "outer"):
@@ -374,10 +376,38 @@ def cmd_post_run(argv):
                     write_json(CONFIG, cfg)
                     notes.append(f"{finished_char} materials complete -> auto-switched to {res['name']} (remaining queue: {queue})")
                 else:
-                    state["phase"] = "relics"
-                    state["materials_done_at"] = now_str()
-                    state["next_relic_side"] = "outer"
-                    notes.append(f"materials complete but failed to resolve queued {next_char} -> relics")
+                    plan = (state.get("queue_plans") or {}).get(next_char) or (state.get("queue_plans") or {}).get(res.get("name") or "")
+                    if plan and (plan.get("outer") or {}).get("src_id"):
+                        history = list(state.get("history") or [])
+                        history.append({"character": finished_char, "materials_done_at": now_str()})
+                        state.update({
+                            "character": res.get("name") or next_char,
+                            "query": next_char,
+                            "src_character": None,
+                            "cone": None,
+                            "build": res.get("build_used") or res.get("build"),
+                            "outer": plan["outer"],
+                            "inner": plan.get("inner") or res.get("inner"),
+                            "inner_options": res.get("inner_options", []),
+                            "falala_source": res.get("source"),
+                            "phase": "character_relic",
+                            "next_relic_side": "outer",
+                            "weekly_needed": False,
+                            "weekly_dungeon": None,
+                            "target_set_at": now_str(),
+                            "materials_done_at": None,
+                            "scan_seen_date": None,
+                            "queue": queue,
+                            "history": history,
+                        })
+                        apply_config(cfg, state, "outer")
+                        write_json(CONFIG, cfg)
+                        notes.append(f"{finished_char} materials complete -> auto-switched to {state['character']} relic {plan['outer'].get('set')} (remaining queue: {queue})")
+                    else:
+                        state["phase"] = "relics"
+                        state["materials_done_at"] = now_str()
+                        state["next_relic_side"] = "outer"
+                        notes.append(f"materials complete but failed to resolve queued {next_char} -> relics")
             else:
                 state["phase"] = "relics"
                 state["materials_done_at"] = now_str()
