@@ -118,6 +118,8 @@ cleanup() {
   fi
   mv -f "$PID_FILE" "$HOME/.Trash/run_daily.pid.$(date +%s)" 2>/dev/null || true
   release_mumu_lock
+  # Monthly-card status for the morning digest (recording only; never fails the daily)
+  "${PY:-python3}" "$SRC_DIR/monthly_card_status.py" hsr-scan --dir "$LOG_DIR" >/dev/null 2>&1 || true
 }
 trap cleanup EXIT
 

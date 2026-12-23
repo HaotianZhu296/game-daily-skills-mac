@@ -18,6 +18,8 @@ finish_daily(){
     FARM_MODE="POST_DONE"
   fi
   cleanup_all
+  # Monthly-card status for the morning digest (recording only; never fails the daily)
+  python3 "$M9A_DIR/monthly_card_status.py" r1999-scan --dir "$LOGDIR" >/dev/null 2>&1 || true
 }
 trap 'finish_daily' EXIT
 trap 'log "interrupted"; exit 130' INT TERM

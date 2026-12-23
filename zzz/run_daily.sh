@@ -45,6 +45,8 @@ cleanup_zzz() {
   sleep 2
   release_mumu_lock || true
   : > "$PID_FILE" 2>/dev/null || true
+  # Monthly-card status for the morning digest (recording only; never fails the daily)
+  python3 "$ZZZ_DIR/monthly_card_status.py" zzz-finalize --dir "$ZZZ_DIR/log" >/dev/null 2>&1 || true
   log "Cleanup complete."
 }
 trap cleanup_zzz EXIT INT TERM

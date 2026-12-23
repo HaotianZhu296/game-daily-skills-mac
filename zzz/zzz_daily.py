@@ -123,9 +123,27 @@ def is_overworld(boxes: List[OcrBox]) -> bool:
 
 
 MEMBERSHIP_RX = r"received\s*today|membership\s*\d+\s*days?\s*remaining|membership"
+MEMBERSHIP_STATUS_DIR = os.path.expanduser("~/ZZZDaily/log")
 
 
-def dismiss_membership_popup(boxes: List[OcrBox], tag: str = "membership") -> bool:
+def record_membership_status(boxes: List[OcrBox], tag: str) -> None:
+    """Record monthly-card (Inter-Knot Membership) status for today. Recording only; never raises."""
+    try:
+        if not find_boxes(boxes, MEMBERSHIP_RX, (0.2, 0.8), (0.3, 0.75)):
+            return
+        helper = os.path.join(os.path.dirname(os.path.abspath(__file__)), "monthly_card_status.py")
+        subprocess.run(
+            [sys.executable or "python3", helper, "zzz-observe", "--dir", MEMBERSHIP_STATUS_DIR,
+             "--texts", json.dumps([b.text for b in boxes]),
+             "--screenshot", os.path.join(TMP_DIR, f"{tag}.png"), "--tag", tag],
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=20,
+        )
+        log(f"Membership status recorded -> {MEMBERSHIP_STATUS_DIR}/monthly_card.json")
+    except Exception as e:
+        log(f"Membership status recording skipped: {e}")
+
+
+def dismiss_membership_popup(boxes: List[OcrBox], tag: str = "check_ow") -> bool:
     """Inter-Knot Membership daily reward popup ('+ Received Today', 'Membership N days remaining').
 
     OneDragon's enter_game clicks the popup text itself ('今日到账') to dismiss it.
@@ -135,6 +153,7 @@ def dismiss_membership_popup(boxes: List[OcrBox], tag: str = "membership") -> bo
     hits = find_boxes(boxes, MEMBERSHIP_RX, (0.2, 0.8), (0.3, 0.75))
     if not hits:
         return False
+    record_membership_status(boxes, tag)
     log(f"Membership daily reward popup ('{hits[0].text}') -> tapping it to dismiss")
     tap(hits[0].cx, hits[0].cy, 2.0)
     return True
@@ -222,7 +241,9 @@ def launch_and_enter_game(timeout_s: int = 240) -> bool:
 
         time.sleep(3)
 
-    return is_overworld(screencap_ocr("launch_timeout"))
+    boxes = screencap_ocr("launch_timeout")
+    record_membership_status(boxes, "launch_timeout")
+    return is_overworld(boxes)
 
 
 def read_polychrome() -> Optional[int]:

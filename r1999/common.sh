@@ -353,6 +353,8 @@ prepare_game(){
       sleep 8; continue
     fi
     ocr_screen "$txt"
+    # Monthly-card (Roaring Month) status: only reads the OCR text already taken; no extra taps/navigation.
+    python3 "$M9A_DIR/monthly_card_status.py" r1999-ocr --dir "$LOGDIR" --ocr-file "$txt" --screenshot "$LOGDIR/.screen.png" >/dev/null 2>&1 || true
     if grep -qE "密码登录|验证码登录|登录环境存在风险|104090" "$txt"; then
       cp "$LOGDIR/.screen.png" "$LOGDIR/blocked-login-$(date +%Y%m%d-%H%M%S).png"
       log "prepare: LOGIN/RISK screen detected -> stop"; return 5
