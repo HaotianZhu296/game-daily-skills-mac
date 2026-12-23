@@ -46,8 +46,14 @@ if [ "$FARM_MODE" != "FARM_PLAN" ]; then
 fi
 prepare_game; PR=$?
 if [ $PR = 5 ]; then log "STOP: login or risk-check screen, needs manual login"; exit 5; fi
+if [ "$PR" != 0 ]; then
+  log "prepare: returned $PR; running ensure_main before before-raindrop capture"
+  ensure_main || true
+fi
 
-capture_raindrops before
+RD_BEFORE_RC=0
+RD_BEFORE_FALLBACK_DONE=0
+capture_raindrops before || RD_BEFORE_RC=1
 MLOG="$LOGDIR/mfaa-$(date +%Y%m%d-%H%M).log"
 log "starting M9A GUI (MFAA) autostart, instance=$INSTANCE, log=$MLOG"
 cd "$M9A_DIR"; DYLD_INSERT_LIBRARIES="$NOACT" "$MFAA_BIN" --autostart -i "$INSTANCE" > "$MLOG" 2>&1 &
@@ -65,6 +71,26 @@ while :; do
   while kill -0 $MPID 2>/dev/null; do
     sleep 5; SECS=$((SECS+5))
     if grep -q "任务已全部完成" "$MLOG" 2>/dev/null; then DONE=1; log "M9A reports: all tasks completed (${SECS}s)"; break; fi
+    if [ "${RD_BEFORE_RC:-0}" != 0 ] && [ "${RD_BEFORE_FALLBACK_DONE:-0}" = 0 ]; then
+      if grep -qE "开始任务：" "$MLOG" 2>/dev/null && grep -E "开始任务：" "$MLOG" 2>/dev/null | grep -vq "启动游戏"; then
+        RD_BEFORE_FALLBACK_DONE=1
+        _fb_png="$LOGDIR/raindrops-$(date +%Y%m%d)-before-fallback.png"
+        _fb_ocr="$LOGDIR/.rd_fb_ocr.txt"
+        "$ADB" -s "$ADDR" exec-out screencap -p > "$_fb_png" 2>/dev/null || true
+        if [ -s "$_fb_png" ]; then
+          "$M9A_DIR/ocr" "$_fb_png" > "$_fb_ocr" 2>/dev/null || true
+          _fb_cnt="$(parse_raindrops_ocr "$_fb_ocr")"; [ "$_fb_cnt" = "NA" ] && _fb_cnt=""
+          if [ -n "$_fb_cnt" ]; then
+            log "raindrops(before_fallback): read after StartUp completed => 雨滴=$_fb_cnt (screenshot $_fb_png)"
+            [ -f "$LOGDIR/raindrops.csv" ] || echo "date,time,phase,raindrops" > "$LOGDIR/raindrops.csv"
+            echo "$(date +%F),$(date +%T),before,$_fb_cnt" >> "$LOGDIR/raindrops.csv"
+            RD_BEFORE_RC=0
+          else
+            log "raindrops(before_fallback): no top-bar count yet after StartUp"
+          fi
+        fi
+      fi
+    fi
     if grep -q "任务运行失败" "$MLOG" 2>/dev/null; then log "M9A: task run failed (see $MLOG)"; sleep 3; break; fi
     [ $((SECS % 300)) = 0 ] && log "M9A still running (${SECS}s): $(grep -E '开始任务|任务完成|任务失败' "$MLOG" | tail -1 | cut -c1-120)"
     if [ $SECS -ge $TIMEOUT ]; then log "TIMEOUT after ${TIMEOUT}s"; break; fi
@@ -88,7 +114,7 @@ while :; do
   MPID=$!
 done
 python3 "$M9A_DIR/instance_tasks.py" restore >/dev/null 2>&1 || true
-pkill -TERM -f "$MFAA_BIN" 2>/dev/null || true; sleep 2; ensure_main || true; capture_raindrops after
+pkill -TERM -f "$MFAA_BIN" 2>/dev/null || true; sleep 2; ensure_main || true; capture_raindrops after || true; capture_banner || log "banner: capture failed (non-fatal)"
 sleep 3
 # ---- 结果核对：停滞/引导未清除/超时 不能被当作成功 ----
 if [ -n "${GUIDE_WATCH_PID:-}" ]; then

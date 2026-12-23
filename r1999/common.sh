@@ -287,6 +287,55 @@ ensure_game(){
   return 1
 }
 
+parse_raindrops_ocr(){
+  local ocr_file="$1"
+  python3 - "$ocr_file" <<'PYRD'
+import re, sys
+lines = []
+try:
+    with open(sys.argv[1], encoding="utf-8", errors="ignore") as f:
+        for raw in f:
+            parts = raw.strip().split(None, 4)
+            if len(parts) < 5:
+                continue
+            try:
+                x, y, w, h = map(float, parts[:4])
+            except ValueError:
+                continue
+            lines.append((x, y, w, h, parts[4]))
+except OSError:
+    print("NA")
+    sys.exit(0)
+
+# 1) Separate token strictly in the Clear Drops (雨滴) slot: y < 0.08, 0.72 < x < 0.85
+for x, y, w, h, text in lines:
+    if y < 0.08 and 0.72 < x < 0.85:
+        t = text.replace(",", "").strip()
+        if re.fullmatch(r"\d+", t):
+            print(t)
+            sys.exit(0)
+
+# 2) Merged top-bar line (e.g. "Q 7414 +• 230" or "7414 + 230 + 0") spanning x~0.60..0.85
+for x, y, w, h, text in lines:
+    if y < 0.08 and x <= 0.76 and (x + w) >= 0.74:
+        # Split around "+" separators; Clear Drops is the slot after the first "+".
+        if "+" in text:
+            segs = text.replace(",", "").split("+")
+            if len(segs) >= 2:
+                m = re.search(r"(\d+)", segs[1])
+                if m:
+                    print(m.group(1))
+                    sys.exit(0)
+        else:
+            nums = re.findall(r"\d+", text.replace(",", ""))
+            if len(nums) >= 2 and x < 0.70:
+                print(nums[1])
+                sys.exit(0)
+
+print("NA")
+PYRD
+}
+
 capture_raindrops(){
   local phase="${1:-after}"
   local png="$LOGDIR/raindrops-$(date +%Y%m%d)-${phase}.png" tmp="$LOGDIR/.rd_ocr.txt" f
@@ -295,14 +344,15 @@ capture_raindrops(){
     "$ADB" -s "$ADDR" shell monkey -p "$GAME_PKGS" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 8
   fi
   "$ADB" -s "$ADDR" exec-out screencap -p > "$png" 2>/dev/null
-  [ -s "$png" ] || { log "raindrops($phase): screencap failed"; return 0; }
+  [ -s "$png" ] || { log "raindrops($phase): screencap failed"; return 1; }
   "$M9A_DIR/ocr" "$png" > "$tmp" 2>/dev/null
   local cands; cands="$(awk '$2<0.08 && $1>0.55 {print $1, $NF}' "$tmp" | tr -d ',' | awk '$2 ~ /^[0-9]+$/ {printf "%s@%s ", $2, $1}')"
-  local cnt; cnt="$(awk '$2<0.08 && $1>0.72 && $1<0.85 {print $NF}' "$tmp" | tr -d ',' | grep -E '^[0-9]+$' | head -1)"
+  local cnt; cnt="$(parse_raindrops_ocr "$tmp")"
   [ -z "$cnt" ] && cnt=NA
   log "raindrops($phase): top-bar numbers left->right [$cands] => 雨滴=$cnt (screenshot $png)"
   [ -f "$LOGDIR/raindrops.csv" ] || echo "date,time,phase,raindrops" > "$LOGDIR/raindrops.csv"
   echo "$(date +%F),$(date +%T),$phase,$cnt" >> "$LOGDIR/raindrops.csv"
+  [ "$cnt" != "NA" ] && return 0 || return 1
 }
 
 choose_stage(){
@@ -342,8 +392,55 @@ tap_norm(){
   "$ADB" -s "$ADDR" shell input tap "$x" "$y" >/dev/null 2>&1
 }
 
+is_lobby_menu(){
+  local txt="$1"
+  [ -s "$txt" ] || return 1
+  grep -qE "图鉴|成就|旅券" "$txt" && grep -qE "好友|签到|设置|DETAIL" "$txt" && ! (grep -q "邮件" "$txt" && grep -q "仓库" "$txt")
+}
+
+capture_banner(){
+  local out="$LOGDIR/banner-$(date +%Y%m%d).png"
+  local tmp_png="$LOGDIR/.banner_cand.png"
+  local tmp_ocr="$LOGDIR/.banner_ocr.txt"
+  local main_ocr="$LOGDIR/.banner_main_ocr.txt"
+  local btn cx cy attempt
+  ensure_main || { log "banner: main screen not reached; skipping"; return 1; }
+  ocr_screen "$main_ocr"
+  btn="$(grep -E "征集" "$main_ocr" | awk '$1>0.60 && $2>0.60 {print; exit}')"
+  [ -z "$btn" ] && btn="$(grep -iE "SUMMON" "$main_ocr" | awk '$1>0.60 && $2>0.60 {print; exit}')"
+  if [ -z "$btn" ]; then
+    log "banner: Summon/征集 button not found on main screen; skipping"
+    return 1
+  fi
+  cx="$(echo "$btn" | awk '{printf "%.4f", $1+$3/2}')"
+  cy="$(echo "$btn" | awk '{printf "%.4f", $2+$4/2}')"
+  log "banner: tapping Summon/征集 at $cx,$cy"
+  tap_norm "$cx" "$cy"
+  sleep 4
+  for attempt in 1 2 3; do
+    "$ADB" -s "$ADDR" exec-out screencap -p > "$tmp_png" 2>/dev/null
+    if [ -s "$tmp_png" ]; then
+      "$M9A_DIR/ocr" "$tmp_png" > "$tmp_ocr" 2>/dev/null
+      if ! (grep -q "邮件" "$tmp_ocr" && grep -q "仓库" "$tmp_ocr") && \
+         grep -qiE "征集|SUMMON|独论|湖的|水滴|单次|十次|详情|记录|DETAIL|RECORD|HISTORY|PROBABILITY|概率|RATE|UNTIL|GUARANTEED|BANNER|卡池|轮换|限定" "$tmp_ocr"; then
+        cp -f "$tmp_png" "${out}.tmp" && mv -f "${out}.tmp" "$out"
+        log "banner: saved $out (attempt $attempt)"
+        tap_norm 0.037 0.065; sleep 2
+        ensure_main || log "banner: WARN could not confirm main screen after returning"
+        return 0
+      fi
+    fi
+    sleep 3
+  done
+  log "banner: did not confirm summon/banner screen; NOT saving fake screenshot"
+  tap_norm 0.037 0.065; sleep 2
+  ensure_main || true
+  return 1
+}
+
 prepare_game(){
   local t0=$(date +%s) i txt="$LOGDIR/.ocr.txt" line cx cy f
+  local LOBBY_TAPS=0
   for i in $(seq 1 45); do
     f="$(focused_activity)"
     if ! echo "$f" | grep -q "$GAME_PKGS"; then
@@ -361,6 +458,16 @@ prepare_game(){
     fi
     if grep -q "邮件" "$txt" && grep -q "仓库" "$txt"; then
       log "prepare: main screen reached ($(( $(date +%s)-t0 ))s)"; return 0
+    fi
+    if is_lobby_menu "$txt"; then
+      LOBBY_TAPS=$((LOBBY_TAPS+1))
+      if [ "$LOBBY_TAPS" -le 3 ]; then
+        log "prepare: lobby menu detected -> tap back arrow (0.037,0.065, attempt $LOBBY_TAPS)"
+        tap_norm 0.037 0.065; sleep 3; continue
+      else
+        log "prepare: lobby menu still present -> KEYCODE_BACK (attempt $LOBBY_TAPS)"
+        "$ADB" -s "$ADDR" shell input keyevent KEYCODE_BACK >/dev/null 2>&1; sleep 3; continue
+      fi
     fi
     if grep -q "活动公告" "$txt"; then
       log "prepare: announcement popup -> tap close"
@@ -393,6 +500,10 @@ ensure_main(){
   for i in $(seq 1 8); do
     ocr_screen "$txt"
     if grep -q "邮件" "$txt" && grep -q "仓库" "$txt"; then log "ensure_main: on main screen"; return 0; fi
+    if is_lobby_menu "$txt"; then
+      log "ensure_main: lobby menu detected -> tap back arrow (0.037,0.065)"
+      tap_norm 0.037 0.065; sleep 3; continue
+    fi
     line="$(grep -E ' (取消)$' "$txt" | head -1)"
     if [ -n "$line" ]; then tap_norm "$(echo "$line" | awk '{printf "%.4f",$1+$3/2}')" "$(echo "$line" | awk '{printf "%.4f",$2+$4/2}')"; sleep 2; continue; fi
     tap_norm 0.96 0.07; sleep 2

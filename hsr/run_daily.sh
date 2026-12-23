@@ -272,6 +272,47 @@ except Exception as e:
 
 bot = StarRailCopilot("mumu_test")
 
+# Capture today's Warp/banner screenshot from page_gacha during DataUpdate._get_special_pass (no extra clicks/pulls).
+def _install_banner_hook(banner_path):
+    try:
+        import os as _os
+        from module.base.utils import save_image as _save_image
+        from tasks.base.page import page_gacha as _page_gacha
+        from tasks.item.data_update import DataUpdate as _DataUpdate
+
+        if getattr(_DataUpdate, "_banner_hook_installed", False):
+            return
+        _orig = _DataUpdate._get_special_pass
+
+        def _wrapped(self):
+            res = _orig(self)
+            try:
+                img = getattr(self.device, "image", None)
+                if img is not None and (
+                    self.match_template_color(_page_gacha.check_button)
+                    or self.ui_page_appear(_page_gacha)
+                ):
+                    tmp = banner_path + ".tmp.png"
+                    _save_image(img, tmp)
+                    _os.replace(tmp, banner_path)
+                    print(f"BANNER_SAVED {banner_path}", flush=True)
+                else:
+                    print("BANNER_SKIP not_on_page_gacha", flush=True)
+            except Exception as _e:
+                print(f"BANNER_SKIP error={_e}", flush=True)
+            return res
+
+        _DataUpdate._get_special_pass = _wrapped
+        _DataUpdate._banner_hook_installed = True
+    except Exception as _e:
+        print(f"BANNER_HOOK_ERROR {_e}", flush=True)
+
+_banner_path = __import__("os").path.join(
+    __import__("os").path.dirname(jade_file),
+    f"banner-{today.replace('-', '')}.png",
+)
+_install_banner_hook(_banner_path)
+
 def cfg():
     return json.load(open(CFG, encoding="utf-8"))
 
