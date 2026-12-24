@@ -159,11 +159,41 @@ def dismiss_membership_popup(boxes: List[OcrBox], tag: str = "check_ow") -> bool
     return True
 
 
+SURPRISE_SHELF_RX = r"card\s+exchange|claim one .*surprise box"
+SURPRISE_OPENED_RX = r"surprise box to check|check today.?s card"
+
+
+def surprise_box_state(boxes: List[OcrBox]) -> Optional[str]:
+    """'shelf' = Mr. Roar surprise box shelf (has a back arrow), 'opened' = a box was
+    opened and waits for a tap to reveal today's card, None = neither."""
+    if has_text(boxes, SURPRISE_OPENED_RX):
+        return "opened"
+    if has_text(boxes, SURPRISE_SHELF_RX):
+        return "shelf"
+    return None
+
+
 def ensure_overworld(max_steps: int = 8) -> bool:
     for _ in range(max_steps):
         boxes = screencap_ocr("check_ow")
         if is_overworld(boxes):
             return True
+        # 2026-12-23: the opened surprise box (2026-12-22 08:40, 2026-12-23 05:40) has no
+        # back arrow, so tapping (90, 42) never left it and the Errands claim step that
+        # followed could not see the Errands screen (engagement None, rewards unclaimed).
+        sb = surprise_box_state(boxes)
+        if sb == "opened":
+            log("Opened surprise box waiting for reveal -> tapping the box (640, 330)")
+            tap(640, 330, 3.0)
+            b2 = screencap_ocr("surprise_reveal")
+            conf = find_boxes(b2, r"^confirm$", (0.35, 0.75), (0.55, 0.90))
+            if conf:
+                tap(conf[0].cx, conf[0].cy, 2.0)
+            continue
+        if sb == "shelf":
+            log("Surprise box shelf -> back arrow (90, 42)")
+            tap(90, 42, 1.8)
+            continue
         if guard_no_polychrome_spend(boxes):
             continue
         if dismiss_membership_popup(boxes):
@@ -624,17 +654,25 @@ def do_scratch_or_surprise() -> str:
         if has_text(boxes, r"card\s+exchange"):
             log("Mr. Roar Surprise Box UI -> tapping box (735, 325)...")
             tap(735, 325, 3.5)
-            for _ in range(5):
+            for _ in range(6):
                 b2 = screencap_ocr("surprise_reveal")
                 conf = find_boxes(b2, r"^confirm$", (0.35, 0.75), (0.55, 0.90))
                 if conf:
                     log("Mr. Roar Surprise Box reveal -> Confirm")
                     tap(conf[0].cx, conf[0].cy, 2.0)
                     continue
+                if has_text(b2, SURPRISE_OPENED_RX):
+                    # Opened box still asks for a tap to reveal the card.
+                    log("Opened surprise box -> tapping it to reveal today's card")
+                    tap(640, 330, 3.0)
+                    continue
                 if has_text(b2, r"card\s+exchange|already claimed|come back tomorrow"):
                     break
+                if is_overworld(b2):
+                    break
                 tap(640, 615, 1.8)
-            tap(90, 42, 1.5)
+            if surprise_box_state(screencap_ocr("surprise_after")) == "shelf":
+                tap(90, 42, 1.5)
             break
         if has_text(boxes, r"scratch"):
             log("Howl's Scratch Card -> swiping to scratch...")
@@ -779,6 +817,11 @@ def main() -> int:
         vs_prog = summary["errand_cards"].get("video_store")
         complete = summary["errands_pts"] is not None and summary["errands_pts"] >= 400 and \
             bool(ms_final.get(400)) and (vs_prog is None or vs_prog.startswith("1/"))
+        # 2026-12-23 05:41: video store was "incomplete" and its card was not scanned
+        # (vs_prog None), yet the run was logged OK with delta 0; rewards were only
+        # claimed by the 06:29 rerun. Treat that as incomplete so the retry runs.
+        if summary["tasks"].get("video_store") == "incomplete" and not (vs_prog or "").startswith("1/"):
+            complete = False
         if complete:
             summary["status"] = "ok"
             log(f"Finished cleanly: {json.dumps(summary)}")
