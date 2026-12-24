@@ -6,20 +6,38 @@
 
 实际运行的面板部署在 Cloudflare Pages 上，并由 Cloudflare Access 限制访问。本仓库不托管那个面板，也不要把它公开部署或开启 GitHub Pages。
 
+## 首页
+
+`index.html` 从上到下是：
+
+1. 三张游戏卡片。点击卡片进入对应详情页（`hsr.html`、`r1999.html`、`zzz.html`），不要弹出发任务的窗口。
+2. 「今日汇报」和三张每日截图。每个游戏的第一条是「今日每日任务」的完成情况。每日任务有异常，尤其是抽卡资源增加不对劲时，那一行使用 `class="bad"`，显示为红色加粗。
+3. 「3 天内即将结束的活动」。
+
+## 详情页
+
+每个详情页顶部是该游戏自己的活动日历，由 `calendar-embed.js` 根据 `events.js` 画出。每个活动是一条横条，只标注开始、结束和今天等关键日期。
+
+日历下面是「当前规划」，不是「当前进度」。这些角色同时显示在养成规划槽里。槽是可以拖动排序的小卡片，可以改名或删除。输入框按中文名、全拼、拼音首字母或英文名模糊搜索，例如 `yjy` 找到耀嘉音。点击角色按点击顺序加入规划。
+
+再下面是「给这个游戏发布任务」，最后是该游戏的每日截图。
+
+有百分比的养成任务显示百分比。遗器任务没有百分比进度，不显示百分比列。
+
 ## 文件
 
 | 文件 | 作用 |
 | --- | --- |
-| `index.html` | 首页：三张游戏卡片（点击进入对应详情页）、今日汇报、每日截图、3 天内即将结束的活动 |
-| `hsr.html` / `r1999.html` / `zzz.html` | 各游戏详情页：顶部是该游戏的活动日历，下面是「当前规划」、可拖动的养成规划槽、角色搜索、发布任务、每日截图 |
-| `calendar-embed.js` | 详情页顶部的活动日历：每个活动一条横条，只标注开始、结束和今天等关键日期，每个游戏一条时间轴 |
+| `index.html` | 首页：三张游戏卡片、今日汇报、每日截图、3 天内即将结束的活动 |
+| `hsr.html` / `r1999.html` / `zzz.html` | 各游戏详情页：顶部活动日历、「当前规划」、可拖动的养成规划槽、角色搜索、发布任务、每日截图 |
+| `calendar-embed.js` | 详情页顶部的活动日历 |
 | `calendar.html` | 旧的独立日历地址，现在跳回首页 |
-| `characters.js` | 角色名单，含拼音和首字母，用于模糊搜索（例如 `yjy` → 耀嘉音）。星穹铁道和绝区零来自 nanoka 的角色数据，`ROSTER_SOURCE` 记录了来源地址 |
-| `events.js` | 三个游戏的活动日期（`EVENTS`），首页和日历都读它 |
-| `_worker.js` | Cloudflare Pages advanced-mode worker：`/api/tasks` 把发布的任务和规划存进 KV（绑定名 `TASKS`），其余请求交给静态资源 |
+| `characters.js` | 角色名单，含拼音和首字母。星穹铁道和绝区零来自 nanoka，`ROSTER_SOURCE` 记录来源地址。重返未来：1999 目前只有规划中的角色 |
+| `events.js` | 三个游戏的活动日期（`EVENTS`） |
+| `_worker.js` | `/api/tasks`。`POST` 的 `kind` 为 `task` 时保存一条任务，为 `plan` 时保存该游戏的规划。`GET` 可加 `game=hsr`、`game=r1999` 或 `game=zzz`。KV 绑定名是 `TASKS` |
 | `img/card-*-pixiv.jpg` | 首页三张卡片的背景图（使用者选定的同人图，版权归原作者） |
 | `img/screenshot-placeholder.svg` | 每日截图的占位图 |
-| `PANEL_FOR_AI.md` | 给 AI 的维护说明 |
+| `PANEL_FOR_AI.md` | 给 AI 的维护说明：每日更新、异常标红、版本更新时刷新角色名、详情页规则和汇报规则 |
 
 ## 本地预览
 
@@ -29,8 +47,12 @@ python3 -m http.server 8000
 # 打开 http://localhost:8000/index.html
 ```
 
-本地预览时没有 KV，`/api/tasks` 不可用，发布任务和规划同步会显示失败；规划仍会保存在浏览器的 localStorage 里。
+本地预览时没有 KV，`/api/tasks` 不可用，发布任务和规划同步会显示失败。规划仍会保存在浏览器的 localStorage 里，键为 `plan-hsr`、`plan-r1999`、`plan-zzz`。
 
 ## 部署（私有）
 
-把本目录作为 Cloudflare Pages 项目的静态资源，`_worker.js` 放在部署目录根部，并绑定 KV 命名空间 `TASKS`。项目必须继续由 Cloudflare Access 保护，保持原来的链接，不要改成公开访问。部署所需的账号 ID、token 等不要写进仓库。
+把本目录作为 Cloudflare Pages 项目的静态资源，`_worker.js` 放在部署目录根部，并绑定 KV 命名空间 `TASKS`。始终更新同一个 Pages 项目，保持原来的链接。项目必须继续由 Cloudflare Access 保护，不要改成公开访问，也不要改 Access 的访问策略或登录有效期。部署所需的账号 ID、token 等不要写进仓库。
+
+## AI 维护
+
+每日截图和汇报怎么更新、版本更新时怎么刷新角色名、什么时候才向使用者汇报，见 [PANEL_FOR_AI.md](PANEL_FOR_AI.md)。仓库首页的「养成面板模板」一节有同样内容的摘要。
