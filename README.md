@@ -131,6 +131,14 @@ npx skills add <owner>/game-daily-skills-mac --skill hsr-auto-daily-mac
 
 Windows 用户可以用上面「让 AI 帮你安装」的提示词，让 AI 检查电脑并适配：已装官方 PC 客户端的游戏优先用 PC 客户端，不需要模拟器；没有 PC 客户端时再用模拟器。适配基于上游项目：重返未来1999 用 [M9A](https://github.com/MAA1999/M9A)（支持 Windows，可连接国际服 PC 端），绝区零用 [ZenlessZoneZero-OneDragon](https://github.com/OneDragon-Anything/ZenlessZoneZero-OneDragon)（仅 Windows，操作 PC 客户端），星穹铁道用 [StarRailCopilot](https://github.com/LmeSzinc/StarRailCopilot)（支持 Windows，围绕模拟器运行）。欢迎社区贡献经过测试的 Windows 适配。
 
+## 感谢
+
+感谢这些开源项目。本仓库的日常脚本建立在它们之上，或参考了它们的实现：
+
+- [StarRailCopilot](https://github.com/LmeSzinc/StarRailCopilot)：星穹铁道自动化。我们修改了其中养成计划相关的识别和操作，修改后的文件在 `hsr/modified-src/`，对应补丁在 `hsr/patches/src_planner_fixes.diff`。这些文件遵循 StarRailCopilot 的 GPL-3.0。
+- [M9A](https://github.com/MAA1999/M9A)：重返未来：1999 自动化。我们在它外面写了后台日常、养成队列和日志检查脚本，放在 `r1999/`。M9A 自身的任务和资源文件没有改动，因此这里不重复收录它的程序本体。M9A 遵循 AGPL-3.0。
+- [ZenlessZoneZero-OneDragon](https://github.com/OneDragon-Anything/ZenlessZoneZero-OneDragon)：绝区零日常流程的参考。`zzz/` 里的脚本是我们自己写的。
+
 ## 许可
 
 [MIT](LICENSE)。StarRailCopilot、M9A、MuMuPlayer Pro 等上游项目遵循其各自的许可证。

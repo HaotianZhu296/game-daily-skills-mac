@@ -163,7 +163,6 @@ else
       break
     fi
     log "MuMu instance 0 not launched yet (attempt $i): $(echo "$OUT" | tr -d '\n ' | cut -c1-120)"
-    sleep 3
     # 2026-12-23 05:18: cold-started manager answered every 'open' with userUnauthroized / invalidUser
     # and never recovered by retrying; a freshly restarted manager launched the instance at once.
     # 2026-12-23 17:45: right after the previous run quit the manager, a fresh manager answered
@@ -196,6 +195,7 @@ else
       sleep 3
       continue
     fi
+    sleep 3
   done
   "$MUMU" hide >/dev/null 2>&1 || true
   restore_front "$PREV_FRONT"

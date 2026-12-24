@@ -37,7 +37,7 @@ echo $$ > "$PID_FILE"
 cleanup_zzz() {
   local rc=$?
   log "Cleaning up ZZZDaily (rc=$rc)..."
-  [ -n "$KEEPER_PID" ] && kill "$KEEPER_PID" 2>/dev/null || true
+  if [ -n "$KEEPER_PID" ]; then pkill -P "$KEEPER_PID" 2>/dev/null || true; kill "$KEEPER_PID" 2>/dev/null || true; fi
   if [ -n "${SER:-}" ]; then
     "$ADB" -s "$SER" shell am force-stop "$PKG" >/dev/null 2>&1 || true
   fi
@@ -80,6 +80,8 @@ log "Connected to MuMu ADB serial: $SER"
 
 # Background stealth keeper: keep MuMu hidden & Android audio streams 0-5 muted
 (
+  trap - EXIT
+  trap 'exit 0' INT TERM
   while true; do
     "$MUMU" hide >/dev/null 2>&1 || true
     for s in 0 1 2 3 4 5; do

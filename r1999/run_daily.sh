@@ -8,6 +8,7 @@ source "$(dirname "$0")/common.sh"
 TIMEOUT="${1:-10800}"
 if [ -f "$PIDFILE" ] && kill -0 "$(cat "$PIDFILE")" 2>/dev/null; then log "already running (pid $(cat "$PIDFILE"))"; exit 1; fi
 echo $$ > "$PIDFILE"
+RUN_T0="$(date +%s)"   # 本次运行起点：收取荒原 计时只看本次运行的 mfaa 日志
 FARM_MODE="DAILY_DEFAULT"
 DONE=0
 finish_daily(){
@@ -126,11 +127,13 @@ GUIDE_STATUS="$(cat "$LOGDIR/.guide_watch.status" 2>/dev/null || echo none)"
 if [ "$DONE" != 1 ]; then RC=1; log "RESULT: NOT COMPLETED (M9A did not report all tasks completed)"; fi
 if [ "$GUIDE_STATUS" = "UNRESOLVED" ] || [ "$GUIDE_STATUS" = "ACTIVE" ]; then RC=1; log "RESULT: wilderness guide still unresolved (status=$GUIDE_STATUS)"; fi
 # 收取荒原 若耗时异常（正常约 1 分钟；引导卡住时 12/21 约 19 分钟、12/22 约 48 分钟），记录并判为失败
-W_INFO="$(python3 - "$LOGDIR" <<'PY2'
+W_INFO="$(python3 - "$LOGDIR" "${RUN_T0:-0}" <<'PY2'
 import glob, os, re, sys, datetime as dt
 logdir = sys.argv[1]
+t0 = float(sys.argv[2]) if len(sys.argv) > 2 else 0.0
 day = dt.date.today().strftime("%Y%m%d")
 files = sorted(glob.glob(os.path.join(logdir, "mfaa-%s*.log" % day)), key=os.path.getmtime)
+files = [f for f in files if os.path.getmtime(f) >= t0]  # 只统计本次运行，避免把当天早先运行的耗时算进来
 start = end = None
 for f in files:
     cur = None
