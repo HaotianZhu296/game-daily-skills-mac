@@ -41,8 +41,22 @@ cleanup_zzz() {
   if [ -n "${SER:-}" ]; then
     "$ADB" -s "$SER" shell am force-stop "$PKG" >/dev/null 2>&1 || true
   fi
-  "$MUMU" close 0 >/dev/null 2>&1 || true
+  # Stop the hide/mute loop started by common.sh start_mumu (otherwise it stays as an orphan)
+  if [ -n "${HIDE_LOOP_PID:-}" ]; then pkill -P "$HIDE_LOOP_PID" 2>/dev/null || true; kill "$HIDE_LOOP_PID" 2>/dev/null || true; fi
+  if [ "${INSTANCE_PRE:-0}" -eq 1 ]; then
+    log "MuMu instance 0 was already running before this run -> leaving it open"
+  else
+    "$MUMU" close 0 >/dev/null 2>&1 || true
+  fi
   sleep 2
+  # Quit the MuMuPlayer Pro manager if this run started it (same as HSR / 1999 cleanup)
+  if [ "${MANAGER_PRE:-0}" -eq 0 ]; then
+    sleep 1
+    if ! "$MUMU" info 0 2>/dev/null | grep -q '"state" : "running"'; then
+      log "Quitting MuMuPlayer Pro manager (it was not running before this run)..."
+      osascript -e 'tell application "MuMuPlayer Pro" to quit' >/dev/null 2>&1 || true
+    fi
+  fi
   release_mumu_lock || true
   : > "$PID_FILE" 2>/dev/null || true
   # Monthly-card status for the morning digest (recording only; never fails the daily)
