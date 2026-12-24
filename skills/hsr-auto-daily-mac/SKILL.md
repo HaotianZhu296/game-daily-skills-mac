@@ -136,7 +136,7 @@ PY
 2. 后台无感冷启动 `MuMuPlayer Pro` 管理器与实例 0（`open -g -j -a` + `mumutool hide` 守护 + 焦点恢复 + ADB 静音流 `1..5`）。
 3. 等待动态 ADB 端口与 Android 启动完成，同步 `Alas.Emulator.Serial`。
 4. **调用角色养成调度器 `farm_plan/farm_manager.py pre-run`**（可通过 `FARM_PLAN_DISABLE=1` 临时跳过）：自动根据 `state.json` 写入今天的 `mumu_test.json`（材料/外圈/内圈/周本）并输出任务顺序 `TASKS=...`。
-5. 按 `TASK_BIND` 显式 `bot.config.bind(TASK_NAME)` 依次运行：`restart` → `data_update(before)` → 业务任务（`assignment`、`freebies`、`weekly`[按需]、`ornament`[按需]、`dungeon`、`daily_quest`、`battle_pass`）→ `data_update(after)`，拦截 `Game not running` 并在失败时自动重启重试。
+5. 按 `TASK_BIND` 显式 `bot.config.bind(TASK_NAME)` 依次运行：`restart` → `data_update(before)` → 业务任务（`assignment`、`freebies`、`weekly`[按需]、`ornament`[按需]、`dungeon`、`daily_quest`、`battle_pass`）→ `data_update(after)`，拦截 `Game not running` 并在失败时自动重启重试。某个任务重试 3 次仍失败时，先重启游戏再继续后面的任务，避免下一个任务从未知页面开始（借鉴了 BetterGI 的流程设计）。
 6. 写入 `jades.csv` 与 `daily_done.log`（仅全部返回 `True` 且末尾为 `SUMMARY ALL_OK` 才记 `OK`）。
 7. **调用 `farm_plan/farm_manager.py post-run --rc <RC>`**：检查当天 `PlannerTarget` 扫描结果，判断材料是否刷完、是否需要开启周本，以及是否推进到队列下一角色或收尾遗器/饰品阶段。
 8. 关闭本次新建的模拟器实例/管理器并释放 `/tmp/mumu_daily.lock`。

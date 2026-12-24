@@ -449,11 +449,20 @@ if _planned and all(t in TASK_BIND for t in _planned):
     tasks = _planned
 print(f"=== Task order: {tasks} ===", flush=True)
 
-for name in tasks:
+for idx, name in enumerate(tasks):
     ok = run_task(name)
     results[name] = ok
     if not ok:
         failed.append(name)
+        # A task that exhausted its retries can leave the game on an unknown page
+        # (2026-12-21: after dungeon failed 3 times, the next daily_quest hit
+        # "Game page unknown" and wasted an attempt). Restart the game so the
+        # following tasks start from the main screen. Design reference: BetterGI.
+        if idx < len(tasks) - 1:
+            print(f"=== {name} failed after retries; restarting game before next task ===", flush=True)
+            ensure_emulator()
+            if not restart():
+                print("=== restart before next task failed; continuing anyway ===", flush=True)
 
 after = read_jade("after")
 results["data_update"] = after is not None
