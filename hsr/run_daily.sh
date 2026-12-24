@@ -151,6 +151,8 @@ if "$MUMU" info 0 2>/dev/null | grep -q '"state" : "running"'; then
   log "MuMu instance 0 already running (will leave open after finish)."
 else
   log "Starting MuMu instance 0 in background..."
+  AUTH_FAILS=0
+  AUTH_RESTARTS=0
   # Right after a cold manager start, 'open' can fail (invalidLaunch / invalidPort); retry until the instance is starting/running
   for i in $(seq 1 20); do
     OUT=$("$MUMU" open 0 2>&1 || true)
@@ -162,6 +164,36 @@ else
     fi
     log "MuMu instance 0 not launched yet (attempt $i): $(echo "$OUT" | tr -d '\n ' | cut -c1-120)"
     sleep 3
+    # 2026-12-23 05:18: cold-started manager answered every 'open' with userUnauthroized / invalidUser
+    # and never recovered by retrying; a freshly restarted manager launched the instance at once.
+    if echo "$OUT" | grep -qiE 'unauth|invalidUser'; then
+      AUTH_FAILS=$((AUTH_FAILS+1))
+    else
+      AUTH_FAILS=0
+    fi
+    if [ "$AUTH_FAILS" -ge 3 ] && [ "$AUTH_RESTARTS" -lt 2 ]; then
+      AUTH_RESTARTS=$((AUTH_RESTARTS+1))
+      AUTH_FAILS=0
+      log "MuMu keeps refusing to launch (unauthorized/invalidUser); restarting MuMuPlayer Pro manager (restart $AUTH_RESTARTS/2)"
+      osascript -e "tell application \"${MUMU_APP}\" to quit" >/dev/null 2>&1 || true
+      for j in $(seq 1 20); do pgrep -xq "MuMuPlayer Pro" || break; sleep 1; done
+      if pgrep -xq "MuMuPlayer Pro"; then pkill -x "MuMuPlayer Pro" 2>/dev/null || true; sleep 2; fi
+      sleep 2
+      open -g -j -a "$MUMU_APP" >> "$LOG_FILE" 2>&1 || true
+      for j in $(seq 1 60); do
+        "$MUMU" hide >/dev/null 2>&1 || true
+        if pgrep -xq "MuMuPlayer Pro" && "$MUMU" port >/dev/null 2>&1 && "$MUMU" info 0 >/dev/null 2>&1; then
+          log "MuMuPlayer Pro manager ready again (${j}s)"
+          break
+        fi
+        sleep 1
+      done
+      "$MUMU" hide >/dev/null 2>&1 || true
+      restore_front "$PREV_FRONT"
+      MANAGER_PRE=0
+      sleep 3
+      continue
+    fi
   done
   "$MUMU" hide >/dev/null 2>&1 || true
   restore_front "$PREV_FRONT"

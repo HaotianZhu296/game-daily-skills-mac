@@ -154,6 +154,8 @@ start_mumu(){
     log "MuMu instance 0 already running (will leave open after finish)"
   else
     log "starting MuMu instance 0 in background..."
+    auth_fails=0
+    auth_restarts=0
     for i in $(seq 1 20); do
       out="$("$MUMU" open 0 2>&1 || true)"
       st="$("$MUMU" info 0 2>/dev/null || true)"
@@ -163,6 +165,36 @@ start_mumu(){
       fi
       log "MuMu instance 0 not launched yet (attempt $i): $(echo "$out" | tr -d '\n ' | cut -c1-120)"
       sleep 3
+      # 2026-12-23 05:18: cold-started manager answered every 'open' with userUnauthroized / invalidUser
+      # and never recovered by retrying; a freshly restarted manager launched the instance at once.
+      if echo "$out" | grep -qiE 'unauth|invalidUser'; then
+        auth_fails=$((auth_fails+1))
+      else
+        auth_fails=0
+      fi
+      if [ "$auth_fails" -ge 3 ] && [ "$auth_restarts" -lt 2 ]; then
+        auth_restarts=$((auth_restarts+1))
+        auth_fails=0
+        log "MuMu keeps refusing to launch (unauthorized/invalidUser); restarting MuMuPlayer Pro manager (restart $auth_restarts/2)"
+        osascript -e "tell application \"${MUMU_APP}\" to quit" >/dev/null 2>&1 || true
+        for j in $(seq 1 20); do pgrep -xq "MuMuPlayer Pro" || break; sleep 1; done
+        if pgrep -xq "MuMuPlayer Pro"; then pkill -x "MuMuPlayer Pro" 2>/dev/null || true; sleep 2; fi
+        sleep 2
+        open -g -j -a "$MUMU_APP" >> "$LOG" 2>&1 || true
+        for j in $(seq 1 60); do
+          "$MUMU" hide >/dev/null 2>&1 || true
+          if pgrep -xq "MuMuPlayer Pro" && "$MUMU" port >/dev/null 2>&1 && "$MUMU" info 0 >/dev/null 2>&1; then
+            log "MuMuPlayer Pro manager ready again (${j}s)"
+            break
+          fi
+          sleep 1
+        done
+        "$MUMU" hide >/dev/null 2>&1 || true
+        restore_front "$prev_front"
+        MANAGER_PRE=0
+        sleep 3
+        continue
+      fi
     done
     "$MUMU" hide >/dev/null 2>&1 || true
     restore_front "$prev_front"
@@ -322,9 +354,15 @@ for x, y, w, h, text in lines:
         if "+" in text:
             segs = text.replace(",", "").split("+")
             if len(segs) >= 2:
-                m = re.search(r"(\d+)", segs[1])
-                if m:
-                    print(m.group(1))
+                nums = re.findall(r"\d+", segs[1])
+                # 2026-12-23: the raindrop icon was read as a stray "1" glued in front of the
+                # real count ("O7414 +1）230" -> 230). A lone leading single digit followed
+                # by a longer number is that icon, not the raindrop count.
+                if len(nums) >= 2 and len(nums[0]) == 1 and len(nums[1]) >= 2:
+                    print(nums[1])
+                    sys.exit(0)
+                if nums:
+                    print(nums[0])
                     sys.exit(0)
         else:
             nums = re.findall(r"\d+", text.replace(",", ""))
