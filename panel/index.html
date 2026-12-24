@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>养成面板</title>
+<style>
+  :root { --bg:#05060c; --text:#f2f3f7; --muted:#8d90a3; --purple:#8f86ff; --line:#1c1e2b; --panel:#0c0d16; --hsr:#8aa6ff; --r1999:#e2b15a; --zzz:#6dcea0; }
+  * { box-sizing:border-box; }
+  html { background:var(--bg); }
+  body { margin:0; background:var(--bg); color:var(--text); font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Noto Sans CJK SC","Noto Sans SC","Microsoft YaHei",sans-serif; -webkit-font-smoothing:antialiased; }
+  a { color:inherit; }
+  .wrap { max-width:1220px; margin:0 auto; padding:34px 28px 64px; }
+  .brand { display:flex; align-items:center; gap:14px; margin:0 0 26px 2px; }
+  .brand .logo { width:44px; height:44px; border-radius:50%; border:2px solid #f2f3f7; display:grid; place-items:center; flex:none; }
+  .brand .logo svg { width:26px; height:26px; }
+  .brand h1 { margin:0; font-size:34px; font-weight:800; letter-spacing:-.5px; }
+  .brand .date { margin-left:auto; color:var(--muted); font-size:13px; }
+
+  /* nanoka-style banner cards */
+  .cards { display:grid; gap:14px; }
+  .card { position:relative; display:block; text-decoration:none; width:100%; height:150px; border:0; padding:0; overflow:hidden; background:#0a0b12; cursor:pointer; text-align:left; color:inherit; font:inherit; border-radius:2px; }
+  .card .art { position:absolute; inset:0; background-size:cover; background-position:center 28%; filter:saturate(.85) brightness(.78); transition:transform .5s ease, filter .3s ease; }
+  .card.hsr .art { background-image:url("img/card-hsr-pixiv.jpg"); background-position:right center; }
+  .card.r1999 .art { background-image:url("img/card-r1999-pixiv.jpg"); background-position:right center; }
+  .card.zzz .art { background-image:url("img/card-zzz-pixiv.jpg"); background-position:right center; }
+  .card .shade { position:absolute; inset:0; background:linear-gradient(90deg, rgba(5,6,12,.92) 0%, rgba(5,6,12,.78) 28%, rgba(5,6,12,.42) 60%, rgba(5,6,12,.30) 100%); }
+  .card:hover .art, .card:focus-visible .art { transform:scale(1.03); filter:saturate(1) brightness(.9); }
+  .card:focus-visible { outline:2px solid var(--purple); outline-offset:2px; }
+  .card .label { position:absolute; left:52px; top:50%; transform:translateY(-50%); display:flex; align-items:baseline; gap:26px; }
+  .card .idx { color:var(--purple); font-size:12px; font-weight:700; letter-spacing:1px; font-variant-numeric:tabular-nums; }
+  .card .name { font-size:30px; font-weight:800; color:#fff; letter-spacing:.5px; text-shadow:0 2px 14px rgba(0,0,0,.6); }
+  .card .arrow { position:absolute; right:44px; top:50%; transform:translateY(-50%); color:var(--purple); transition:transform .25s ease; }
+  .card:hover .arrow { transform:translate(4px,-54%); }
+  .card .arrow svg { width:22px; height:22px; display:block; }
+  .card .hint { position:absolute; right:84px; top:50%; transform:translateY(-50%); color:#c9c6ff; font-size:12px; opacity:0; transition:opacity .25s ease; }
+  .card:hover .hint { opacity:.9; }
+
+  section.block { margin-top:46px; }
+  .block h2 { margin:0 0 14px; font-size:20px; font-weight:700; display:flex; align-items:baseline; gap:12px; }
+  .block h2 small { color:var(--muted); font-size:12px; font-weight:400; }
+  .panel { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:18px 20px; }
+  .report { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; }
+  .rep { background:var(--panel); border:1px solid var(--line); border-top:3px solid var(--c); border-radius:10px; padding:14px 16px 12px; }
+  .rep h3 { margin:0 0 10px; font-size:15px; }
+  .rep ul { margin:0; padding:0; list-style:none; display:grid; gap:8px; }
+  .rep li { font-size:13px; line-height:1.5; color:#d6d8e3; display:grid; grid-template-columns:1fr auto; gap:10px; }
+  .rep li .p { font-variant-numeric:tabular-nums; font-weight:700; color:#fff; }
+  .rep li .d { display:block; color:var(--muted); font-size:12px; }
+  .rep li.bad, .rep li.bad .d, .rep li.bad .p { color:#ff4d4f; font-weight:800; }
+  .rep .warn { margin:10px 0 0; font-size:12px; line-height:1.5; color:#e2b15a; }
+  .shots { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin-top:14px; }
+  figure { margin:0; }
+  figure img { width:100%; display:block; border-radius:8px; border:1px solid var(--line); }
+  figcaption { color:var(--muted); font-size:12px; margin-top:6px; }
+
+  .ending { display:grid; gap:8px; }
+  .ending .empty { color:#c8cad6; font-size:14px; line-height:1.6; }
+  .ending .empty b { color:#fff; }
+  .soon { margin-top:12px; border-top:1px dashed var(--line); padding-top:12px; }
+  .soon .t { color:var(--muted); font-size:12px; margin-bottom:8px; }
+  .soon .e { display:flex; gap:10px; align-items:center; font-size:13px; padding:4px 0; }
+  .tag { font-size:11px; padding:1px 7px; border-radius:4px; }
+  .tag.hsr { background:#24365c; color:#c9d8ff; } .tag.r1999 { background:#4a3a1d; color:#f3d7a1; } .tag.zzz { background:#1d4334; color:#b7efd4; }
+
+  .links { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; }
+  .links a { display:block; padding:14px 16px; border:1px solid var(--line); border-radius:10px; background:var(--panel); text-decoration:none; }
+  .links a:hover { border-color:#3a3d55; }
+  .links a b { display:block; font-size:14px; }
+  .links a span { display:block; color:var(--muted); font-size:12px; margin-top:4px; }
+  footer { margin-top:40px; color:var(--muted); font-size:12px; }
+
+  /* task dialog */
+  dialog { width:min(560px, calc(100vw - 32px)); border:1px solid #2a2c40; border-radius:14px; background:#0e0f19; color:var(--text); padding:0; }
+  dialog::backdrop { background:rgba(0,0,0,.7); backdrop-filter:blur(3px); }
+  .dlg-head { position:relative; height:110px; overflow:hidden; }
+  .dlg-head .art { position:absolute; inset:0; background-size:cover; background-position:center 30%; filter:brightness(.6) saturate(.85); }
+  .dlg-head .shade { position:absolute; inset:0; background:linear-gradient(180deg, rgba(14,15,25,.2), #0e0f19); }
+  .dlg-head .t { position:absolute; left:22px; bottom:12px; }
+  .dlg-head .t small { color:var(--purple); font-size:12px; font-weight:700; letter-spacing:1px; margin-right:12px; }
+  .dlg-head .t b { font-size:22px; }
+  .dlg-body { padding:6px 22px 20px; }
+  .dlg-body label { display:block; font-size:13px; color:#c8cad6; margin:8px 0 6px; }
+  textarea { width:100%; min-height:110px; resize:vertical; background:#080910; border:1px solid #2a2c40; border-radius:8px; color:var(--text); padding:10px 12px; font:inherit; font-size:14px; }
+  textarea:focus { outline:2px solid var(--purple); outline-offset:0; }
+  .dlg-actions { display:flex; gap:10px; align-items:center; margin-top:12px; }
+  button.primary { background:var(--purple); color:#0a0a12; border:0; border-radius:8px; padding:9px 18px; font:inherit; font-weight:700; cursor:pointer; }
+  button.primary:disabled { opacity:.5; cursor:default; }
+  button.ghost { background:transparent; color:#c8cad6; border:1px solid #2a2c40; border-radius:8px; padding:8px 14px; font:inherit; cursor:pointer; }
+  .status { font-size:12px; color:var(--muted); }
+  .status.ok { color:#6dcea0; } .status.err { color:#ff8a8a; }
+  .mine { margin-top:16px; border-top:1px solid var(--line); padding-top:12px; }
+  .mine .t { font-size:12px; color:var(--muted); margin-bottom:6px; }
+  .mine ul { margin:0; padding:0; list-style:none; display:grid; gap:6px; max-height:160px; overflow:auto; }
+  .mine li { font-size:13px; color:#d6d8e3; display:grid; grid-template-columns:auto 1fr; gap:10px; }
+  .mine li time { color:var(--muted); font-size:12px; white-space:nowrap; }
+  .dlg-foot { margin-top:14px; font-size:12px; }
+  .dlg-foot a { color:var(--purple); }
+
+  @media (max-width: 820px) {
+    .wrap { padding:22px 14px 48px; }
+    .brand h1 { font-size:26px; } .brand .logo { width:36px; height:36px; }
+    .card { height:104px; }
+    .card .label { left:18px; gap:14px; } .card .name { font-size:21px; }
+    .card .arrow { right:16px; } .card .hint { display:none; }
+    .report, .shots, .links { grid-template-columns:1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand">
+    <div class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#f2f3f7" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/></svg></div>
+    <h1>养成面板</h1>
+    <div class="date">YYYY-MM-DD · 仅本人可见</div>
+  </div>
+
+  <div class="cards">
+    <a class="card hsr" href="hsr.html" aria-label="崩坏：星穹铁道，查看详情">
+      <div class="art"></div><div class="shade"></div>
+      <div class="label"><span class="idx">01</span><span class="name">崩坏：星穹铁道</span></div>
+      <span class="hint">查看详情</span>
+      <span class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17L17 7M9 7h8v8"/></svg></span>
+    </a>
+    <a class="card r1999" href="r1999.html" aria-label="重返未来：1999，查看详情">
+      <div class="art"></div><div class="shade"></div>
+      <div class="label"><span class="idx">02</span><span class="name">重返未来：1999</span></div>
+      <span class="hint">查看详情</span>
+      <span class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17L17 7M9 7h8v8"/></svg></span>
+    </a>
+    <a class="card zzz" href="zzz.html" aria-label="绝区零，查看详情">
+      <div class="art"></div><div class="shade"></div>
+      <div class="label"><span class="idx">03</span><span class="name">绝区零</span></div>
+      <span class="hint">查看详情</span>
+      <span class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17L17 7M9 7h8v8"/></svg></span>
+    </a>
+  </div>
+
+  <section class="block" id="report">
+    <h2>今日汇报 <small>YYYY-MM-DD</small></h2>
+    <div class="report">
+      <div class="rep" style="--c:var(--hsr)">
+        <h3>崩坏：星穹铁道</h3>
+        <ul>
+          <li><span>今日每日任务<span class="d">完成情况 · 复查结果 · 抽卡资源增量（每日）</span></span><span class="p">—</span></li>
+          <li><span>耀嘉音 · 基础材料<span class="d">当前刷取 · 预计完成日期 —</span></span><span class="p">—</span></li>
+          <li><span>藿藿 · 基础材料<span class="d">排在耀嘉音之后 · 预计完成日期 —</span></span><span class="p">—</span></li>
+          <li><span>符玄 · 基础材料<span class="d">排在藿藿之后 · 预计完成日期 —</span></span><span class="p">—</span></li>
+        </ul>
+      </div>
+      <div class="rep" style="--c:var(--r1999)">
+        <h3>重返未来：1999</h3>
+        <ul>
+          <li><span>今日每日任务<span class="d">完成情况 · 复查结果 · 抽卡资源增量（每日）</span></span><span class="p">—</span></li>
+          <li><span>贝丽尔<span class="d">当前养成 — · 含狂想 · 预计完成日期 —</span></span><span class="p">—</span></li>
+          <li><span>玛蒂尔达<span class="d">当前养成 — · 含余晖狂想 · 排在贝丽尔之后 · 预计完成日期 —</span></span><span class="p">—</span></li>
+          <li><span>纸信圈儿<span class="d">当前养成 — · 排在玛蒂尔达之后 · 预计完成日期 —</span></span><span class="p">—</span></li>
+        </ul>
+        <p class="warn">进度说明（计算口径、目标等）。</p>
+      </div>
+      <div class="rep" style="--c:var(--zzz)">
+        <h3>绝区零</h3>
+        <ul>
+          <li><span>今日每日任务<span class="d">完成时间 · 抽卡资源 · 电量 · 活跃度</span></span><span class="p">—</span></li>
+        </ul>
+      </div>
+    </div>
+    <div class="shots">
+      <figure><img src="img/screenshot-placeholder.svg" alt="星穹铁道 每日截图占位"><figcaption>星穹铁道 · YYYY-MM-DD</figcaption></figure>
+      <figure><img src="img/screenshot-placeholder.svg" alt="重返未来：1999 每日截图占位"><figcaption>重返未来：1999 · YYYY-MM-DD</figcaption></figure>
+      <figure><img src="img/screenshot-placeholder.svg" alt="绝区零 每日截图占位"><figcaption>绝区零 · YYYY-MM-DD</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="block" id="ending">
+    <h2>3 天内即将结束的活动 <small id="endingRange">今天起 3 天内</small></h2>
+    <div class="panel">
+      <div class="ending" id="endingList"></div>
+      <div class="soon" id="soonList"></div>
+    </div>
+  </section>
+
+  <section class="block" id="more">
+    <h2>各游戏详情</h2>
+    <div class="links">
+      <a href="hsr.html"><b>星穹铁道 · 进度与养成规划</b><span>当前进度、按点击顺序的养成规划槽</span></a>
+      <a href="r1999.html"><b>重返未来：1999 · 进度与养成规划</b><span>当前进度、按点击顺序的养成规划槽</span></a>
+      <a href="zzz.html"><b>绝区零 · 进度与养成规划</b><span>今日日常结果、养成规划槽</span></a>
+    </div>
+  </section>
+
+  <footer>点上方游戏卡片进入该游戏的详情页。发布任务也在详情页里。</footer>
+</div>
+
+
+
+<script src="events.js"></script>
+<script>
+const GAME_INFO = {
+  hsr:   {name:"崩坏：星穹铁道", idx:"01", img:"img/card-hsr-pixiv.jpg", short:"星穹铁道"},
+  r1999: {name:"重返未来：1999", idx:"02", img:"img/card-r1999-pixiv.jpg", short:"重返未来：1999"},
+  zzz:   {name:"绝区零", idx:"03", img:"img/card-zzz-pixiv.jpg", short:"绝区零"}
+};
+const TODAY = new Date().toLocaleDateString("en-CA");
+document.getElementById("endingRange").textContent = fmt(TODAY) + " 至 " + fmt(addDays(TODAY, 3));
+function addDays(key, n) { const d = new Date(key + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0,10); }
+function fmt(key) { const [,m,d] = key.split("-"); return Number(m) + "/" + Number(d); }
+
+(function renderEnding() {
+  const limit = addDays(TODAY, 3);
+  const ending = EVENTS.filter(e => e.end >= TODAY && e.end <= limit).sort((a,b) => a.end.localeCompare(b.end));
+  const box = document.getElementById("endingList");
+  if (!ending.length) {
+    box.innerHTML = '<div class="empty">3 天内（截至 ' + fmt(limit) + '）三个游戏都<b>没有</b>即将结束的活动。</div>';
+  } else {
+    box.innerHTML = ending.map(e => '<div class="soon e"><span class="tag ' + e.game + '">' + GAME_INFO[e.game].short + '</span><span>' + e.name + '</span><span style="margin-left:auto;color:var(--muted)">' + fmt(e.end) + ' 结束</span></div>').join("");
+  }
+  const next = EVENTS.filter(e => e.end > limit).sort((a,b) => a.end.localeCompare(b.end));
+  const soon = document.getElementById("soonList");
+  if (next.length) {
+    const firstEnd = next[0].end;
+    const same = next.filter(e => e.end === firstEnd);
+    soon.innerHTML = '<div class="t">接下来最早结束的活动（' + fmt(firstEnd) + '）</div>' + same.map(e => '<div class="e"><span class="tag ' + e.game + '">' + GAME_INFO[e.game].short + '</span><span>' + e.name + '</span></div>').join("");
+  } else soon.remove();
+})();
+
+</script>
+</body>
+</html>

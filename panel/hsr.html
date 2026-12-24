@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>崩坏：星穹铁道 · 养成面板</title>
+<style>
+  :root { --bg:#10141c; --card:#1a2130; --line:#2c3648; --text:#e8edf5; --muted:#93a0b5; --hsr:#7aa2ff; --r1999:#e2b15a; --zzz:#6dcea0; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans SC",sans-serif; background:var(--bg); color:var(--text); }
+  header { padding:22px 24px 8px; }
+  h1 { margin:0; font-size:22px; font-weight:650; }
+  .sub { color:var(--muted); margin-top:6px; font-size:13px; }
+  main { padding:12px 24px 40px; display:grid; gap:18px; }
+  section.game { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:16px 16px 18px; }
+  h2 { margin:0 0 12px; font-size:18px; }
+  h3 { margin:16px 0 8px; font-size:14px; color:var(--muted); font-weight:600; }
+  .rows { display:grid; gap:8px; }
+  .row { display:grid; grid-template-columns: 28px 1fr auto; gap:10px; align-items:center; background:#141b28; border-radius:10px; padding:10px 12px; }
+  .row.nopercent { grid-template-columns: 28px 1fr auto; }
+  .ord { color:var(--muted); font-variant-numeric:tabular-nums; }
+  .name { font-weight:600; }
+  .meta { color:var(--muted); font-size:12px; margin-top:2px; }
+  .pct { font-variant-numeric:tabular-nums; font-weight:650; min-width:64px; text-align:right; }
+  .eta { color:var(--muted); font-size:12px; text-align:right; }
+  .bar { height:6px; background:#243044; border-radius:99px; overflow:hidden; margin-top:6px; }
+  .bar > i { display:block; height:100%; background:currentColor; }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; }
+  button.chip, button.ghost { border:1px solid var(--line); background:#141b28; color:var(--text); border-radius:999px; padding:6px 12px; cursor:pointer; font:inherit; }
+  button.chip.on { outline:2px solid currentColor; }
+  .slots { display:flex; flex-wrap:wrap; gap:10px; min-height:72px; padding:10px; border:1px dashed var(--line); border-radius:14px; background:#0d121c; }
+  .slot { display:flex; flex-direction:column; align-items:flex-start; gap:6px; min-width:108px; background:#182033; border:1px solid #31405c; border-radius:12px; padding:10px 12px 8px; box-shadow:0 6px 16px rgba(0,0,0,.28); cursor:grab; user-select:none; }
+  .slot.dragging { opacity:.45; }
+  .slot.over { outline:2px solid #8ea2ff; }
+  .slot b { font-variant-numeric:tabular-nums; color:#9aa6c4; font-size:12px; }
+  .slot .who { color:var(--text); font-weight:700; }
+  .slot .acts { display:flex; gap:6px; }
+  .slot .acts button { border:0; background:transparent; color:#9aa6c4; padding:0; cursor:pointer; font:inherit; font-size:12px; }
+  .slot.empty { cursor:default; box-shadow:none; border-style:dashed; color:var(--muted); }
+  .add { display:flex; gap:8px; margin-top:8px; }
+  .add input { flex:1; background:#141b28; border:1px solid var(--line); color:var(--text); border-radius:10px; padding:8px 10px; font:inherit; }
+  .shots { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:10px; }
+  figure { margin:0; }
+  img { width:100%; border-radius:10px; display:block; }
+  figcaption { color:var(--muted); font-size:12px; margin-top:4px; }
+  .calhead { display:flex; gap:8px; align-items:center; margin-bottom:8px; }
+  .grid { display:grid; grid-template-columns:repeat(7,1fr); gap:4px; }
+  .dow, .day { min-height:108px; background:#141b28; border-radius:8px; padding:4px; }
+  .dow { min-height:auto; color:var(--muted); text-align:center; font-size:12px; background:transparent; }
+  .day .n { font-size:12px; color:var(--muted); }
+  .day.today { outline:1px solid #d7deea; }
+  .ev { font-size:11px; line-height:1.25; border-radius:4px; padding:1px 4px; margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .ev.hsr { background:#24365c; color:#c9d8ff; }
+  .ev.r1999 { background:#4a3a1d; color:#f3d7a1; }
+  .ev.zzz { background:#1d4334; color:#b7efd4; }
+  .legend { display:flex; gap:12px; color:var(--muted); font-size:12px; margin:6px 0 10px; }
+  .dot { display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:4px; }
+  .note { color:var(--muted); font-size:12px; margin-top:8px; }
+
+  body { background:#05060c; }
+  .top { padding:18px 24px 0; display:flex; gap:14px; align-items:center; flex-wrap:wrap; font-size:13px; }
+  .top a { color:#8f86ff; text-decoration:none; }
+  .top .here { color:#e8edf5; font-weight:650; }
+  header { padding-top:12px; }
+  .warn { color:#e2b15a; font-size:12px; margin-top:8px; line-height:1.5; }
+
+  .taskbox { margin-top:18px; }
+  .taskbox textarea { width:100%; min-height:88px; box-sizing:border-box; background:#0b0d14; color:var(--text); border:1px solid var(--line); border-radius:8px; padding:10px 12px; font:inherit; resize:vertical; }
+  .taskbox .row { display:flex; gap:10px; align-items:center; margin-top:8px; }
+  .taskbox .status { color:var(--muted); font-size:13px; }
+  .taskbox .status.ok { color:#7ddea2; }
+  .taskbox .status.err { color:#ff4d4f; font-weight:700; }
+  .taskbox ul { margin:10px 0 0; padding:0; list-style:none; display:grid; gap:6px; }
+  .taskbox li { font-size:13px; color:#d6d8e3; }
+  .taskbox time { color:var(--muted); margin-right:8px; }
+  button.send { background:#8f86ff; color:#0a0a12; border:0; border-radius:8px; padding:8px 16px; font:inherit; font-weight:700; cursor:pointer; }
+
+  .suggest { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
+  .suggest button { border:1px solid var(--line); background:#141b28; color:var(--text); border-radius:10px; padding:6px 10px; cursor:pointer; font:inherit; }
+  .suggest .empty { color:var(--muted); font-size:13px; }
+
+
+  .gamecal { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:14px 16px 12px; }
+  .gamecal .cal-head { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:8px; }
+  .gamecal h2 { margin:0; font-size:18px; }
+  .gamecal .cal-range { color:var(--muted); font-size:13px; margin-left:8px; font-weight:500; }
+  .gamecal .cal-nav { display:flex; gap:8px; }
+  .gamecal .cal-nav button { border:1px solid var(--line); background:#12131d; color:var(--text); border-radius:8px; padding:5px 10px; font:inherit; cursor:pointer; }
+  .cal-axis { position:relative; height:86px; margin:0 0 8px 150px; border-bottom:1px solid #2a2c40; }
+  .cal-tick { position:absolute; bottom:0; transform:translateX(-50%); color:#c9cbe0; font-size:12px; font-weight:700; white-space:nowrap; }
+  .cal-tick.today { color:#ff6b6d; }
+  .cal-rows { display:grid; gap:6px; }
+  .cal-row { display:grid; grid-template-columns:150px 1fr; gap:0; align-items:center; min-height:28px; }
+  .cal-name { font-size:13px; color:#d6d8e3; padding-right:10px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .cal-track { position:relative; height:26px; background:#12131d; border-radius:6px; }
+  .cal-guide { position:absolute; top:0; bottom:0; width:1px; background:rgba(255,255,255,.06); }
+  .cal-guide.today { background:rgba(255,90,95,.7); }
+  .cal-bar { position:absolute; top:3px; bottom:3px; border-radius:6px; color:#fff; font-size:12px; font-weight:700; line-height:20px; padding:0 8px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+  .cal-bar.hsr { background:#4f7dff; }
+  .cal-bar.r1999 { background:#e0a23a; }
+  .cal-bar.zzz { background:#3fbf8a; }
+  .cal-empty { color:var(--muted); font-size:13px; }
+  @media (max-width:760px) { .cal-axis { margin-left:0; } .cal-row { grid-template-columns:1fr; } }
+
+</style>
+</head>
+<body data-game="hsr">
+<div class="top"><a href="index.html">← 返回首页</a><span class="here">星穹铁道</span><a href="r1999.html">重返未来：1999</a><a href="zzz.html">绝区零</a></div>
+<header>
+  <h1>崩坏：星穹铁道</h1>
+  <div class="sub">进度、养成规划槽与每日截图 · 数据截至 —</div>
+</header>
+<main>
+  <section class="gamecal" id="game-cal">
+    <div class="cal-head">
+      <h2>活动日历 <span class="cal-range"></span></h2>
+      <div class="cal-nav"><button type="button" class="cal-prev">‹ 上一月</button><button type="button" class="cal-today">今天</button><button type="button" class="cal-next">下一月 ›</button></div>
+    </div>
+    <div class="cal-body"></div>
+  </section>
+
+  <section class="game" id="hsr" style="color:var(--hsr)">
+    <h2 style="color:var(--text)">崩坏：星穹铁道</h2>
+    <h3>当前规划</h3>
+    <div class="rows" id="hsr-progress"></div>
+    <h3>养成规划槽</h3>
+    <div class="slots" id="hsr-slots"></div>
+    <div class="chips" id="hsr-chips" style="margin-top:8px"></div>
+    <div class="add"><input id="hsr-add" placeholder="输入角色名、拼音或首字母，例如 yjy" autocomplete="off"><button class="ghost" data-add="hsr">加入</button></div>
+    <div class="suggest" id="hsr-suggest"></div>
+    <p class="note">点角色即按点击顺序加入。拖动小卡片可以调整顺序。再点一次角色或点删除可移出。刷遗器这类没有百分比的任务不显示百分比。</p>
+  </section>
+
+    <p class="note" id="sync-note"></p>
+
+  <section class="game taskbox" id="taskbox">
+    <h2>给这个游戏发布任务</h2>
+    <form id="taskForm">
+      <textarea id="taskText" maxlength="2000" placeholder="例如：刷一下藿藿的遗器"></textarea>
+      <div class="row">
+        <button class="send" type="submit" id="taskSend">发布</button>
+        <span class="status" id="taskStatus"></span>
+      </div>
+    </form>
+    <ul id="taskList"><li>读取中…</li></ul>
+  </section>
+
+  <section class="game">
+    <h2>每日截图</h2>
+    <div class="shots">
+      <figure><img src="img/screenshot-placeholder.svg" alt="星穹铁道 每日截图占位"><figcaption>星穹铁道 · YYYY-MM-DD</figcaption></figure>
+    </div>
+  </section>
+</main>
+<script src="events.js"></script>
+<script src="calendar-embed.js"></script>
+<script src="characters.js"></script>
+<script>
+const games = {
+  hsr: {
+    progress: [
+      {name:"耀嘉音", order:1, pct:null, showPct:true, detail:"基础材料 · 预计完成日期 —"},
+      {name:"藿藿", order:2, pct:null, showPct:true, detail:"基础材料 · 排在耀嘉音之后 · 预计完成日期 —"},
+      {name:"符玄", order:3, pct:null, showPct:true, detail:"基础材料 · 排在藿藿之后 · 预计完成日期 —"}
+    ],
+    choices: ["耀嘉音","藿藿","符玄"]
+  },
+  r1999: {
+    progress: [
+      {name:"贝丽尔", order:1, pct:null, showPct:true, detail:"含狂想 · 当前养成 — · 预计完成日期 —"},
+      {name:"玛蒂尔达", order:2, pct:null, showPct:true, detail:"含余晖狂想 · 当前养成 — · 排在贝丽尔之后 · 预计完成日期 —"},
+      {name:"纸信圈儿", order:3, pct:null, showPct:true, detail:"当前养成 — · 排在玛蒂尔达之后 · 预计完成日期 —"}
+    ],
+    choices: ["贝丽尔","玛蒂尔达","纸信圈儿"]
+  },
+  zzz: {
+    progress: [
+      {name:"今日日常", order:1, pct:null, showPct:false, detail:"完成时间 — · 抽卡资源 — · 电量 — · 活跃度 —"}
+    ],
+    choices: []
+  }
+};
+
+function defaultPlan(game) {
+  return games[game].progress.map(item => item.name).filter(name => name !== "今日日常");
+}
+function loadPlan(game) {
+  const raw = localStorage.getItem("plan-"+game);
+  if (raw === null) return defaultPlan(game);
+  try { return JSON.parse(raw); } catch { return defaultPlan(game); }
+}
+function savePlan(game, plan) {
+  localStorage.setItem("plan-"+game, JSON.stringify(plan));
+  const note = document.getElementById("sync-note");
+  fetch("api/tasks", {method:"POST", headers:{"content-type":"application/json"}, body: JSON.stringify({game, kind:"plan", text: JSON.stringify(plan)})})
+    .then(r => r.json().then(d => { if (!r.ok || !d.ok) throw new Error(d.error || ("HTTP " + r.status)); if (note) note.textContent = "养成规划已同步到服务器 · " + new Date().toLocaleTimeString("zh-CN", {hour12:false}); }))
+    .catch(e => { if (note) note.textContent = "养成规划只保存在本浏览器，同步服务器失败：" + e.message; });
+}
+
+function renderProgress(game) {
+  const box = document.getElementById(game+"-progress");
+  const byName = Object.fromEntries(games[game].progress.map(item => [item.name, item]));
+  const plan = loadPlan(game);
+  const items = plan.length || localStorage.getItem("plan-"+game) !== null
+    ? plan.map((name, i) => Object.assign({name, order:i+1, pct:null, showPct:false, detail:""}, byName[name] || {}, {order:i+1}))
+    : games[game].progress;
+  box.innerHTML = items.map(item => {
+    const pct = item.showPct && item.pct !== null;
+    // showPct with pct === null keeps the percentage column but shows a placeholder
+    return `<div class="row ${item.showPct ? "" : "nopercent"}">
+      <div class="ord">${item.order}</div>
+      <div><div class="name" style="color:var(--text)">${item.name}</div><div class="meta">${item.detail}</div>
+      ${item.showPct ? `<div class="bar"><i style="width:${(pct ? item.pct : 0)}%"></i></div>` : ""}</div>
+      ${item.showPct ? `<div class="pct" style="color:var(--text)">${pct ? item.pct.toFixed(2) + "%" : "—"}</div>` : ""}
+    </div>`;
+  }).join("");
+}
+
+function renderPlan(game) {
+  const plan = loadPlan(game);
+  const slots = document.getElementById(game+"-slots");
+  slots.innerHTML = plan.length ? plan.map((name,i) => `<div class="slot" draggable="true" data-drag-game="${game}" data-index="${i}"><b>${i+1}</b><span class="who">${escName(name)}</span><div class="acts"><button data-rename="${game}" data-index="${i}">改名</button><button data-remove="${game}" data-index="${i}">删除</button></div></div>`).join("") : `<div class="slot empty">还没有选择角色</div>`;
+  const chips = document.getElementById(game+"-chips");
+  const names = [...new Set([...games[game].choices, ...plan])];
+  chips.innerHTML = names.map(name => `<button class="chip ${plan.includes(name)?"on":""}" data-game="${game}" data-name="${name}">${name}${plan.includes(name) ? " · "+(plan.indexOf(name)+1) : ""}</button>`).join("");
+}
+
+function toggle(game, name) {
+  name = name.trim();
+  if (!name) return;
+  const plan = loadPlan(game);
+  const i = plan.indexOf(name);
+  if (i >= 0) plan.splice(i,1); else plan.push(name);
+  savePlan(game, plan);
+  renderPlan(game);
+  renderProgress(game);
+}
+
+
+function escName(s){ return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+let dragFrom = null;
+document.addEventListener("dragstart", (e) => {
+  const card = e.target.closest(".slot[draggable]");
+  if (!card || e.target.closest("button")) { if (e.target.closest("button")) e.preventDefault(); return; }
+  dragFrom = {game: card.dataset.dragGame, index: Number(card.dataset.index)};
+  card.classList.add("dragging");
+  e.dataTransfer.effectAllowed = "move";
+  e.dataTransfer.setData("text/plain", String(dragFrom.index));
+});
+document.addEventListener("dragend", (e) => {
+  const card = e.target.closest(".slot");
+  if (card) card.classList.remove("dragging");
+  document.querySelectorAll(".slot.over").forEach(el => el.classList.remove("over"));
+  dragFrom = null;
+});
+document.addEventListener("dragover", (e) => {
+  const card = e.target.closest(".slot[draggable]");
+  if (!card || !dragFrom) return;
+  e.preventDefault();
+  card.classList.add("over");
+});
+document.addEventListener("dragleave", (e) => {
+  const card = e.target.closest(".slot[draggable]");
+  if (card) card.classList.remove("over");
+});
+document.addEventListener("drop", (e) => {
+  const card = e.target.closest(".slot[draggable]");
+  if (!card || !dragFrom) return;
+  e.preventDefault();
+  const game = card.dataset.dragGame;
+  const to = Number(card.dataset.index);
+  if (game !== dragFrom.game || to === dragFrom.index) return;
+  const plan = loadPlan(game);
+  const [item] = plan.splice(dragFrom.index, 1);
+  plan.splice(to, 0, item);
+  savePlan(game, plan);
+  refresh(game);
+});
+
+
+function rosterOf(game) {
+  return (typeof ROSTER !== "undefined" && ROSTER[game]) ? ROSTER[game] : [];
+}
+function fuzzyScore(item, q) {
+  q = q.trim().toLowerCase().replace(/\s+/g, "");
+  if (!q) return 0;
+  const name = item.name.toLowerCase();
+  const fields = [name, item.py || "", item.ini || "", item.en || ""];
+  if (fields.some(f => f === q)) return 100;
+  if (fields.some(f => f.startsWith(q))) return 80;
+  if (fields.some(f => f.includes(q))) return 60;
+  // subsequence, so partial initials still match
+  for (const f of fields) {
+    let i = 0;
+    for (const ch of f) if (ch === q[i]) i++;
+    if (i === q.length) return 30;
+  }
+  return 0;
+}
+function renderSuggest(game, q) {
+  const box = document.getElementById(game + "-suggest");
+  if (!box) return;
+  q = (q || "").trim();
+  if (!q) { box.innerHTML = ""; return; }
+  const hits = rosterOf(game).map(item => ({item, score: fuzzyScore(item, q)})).filter(x => x.score > 0).sort((a,b) => b.score - a.score || a.item.name.localeCompare(b.item.name, "zh")).slice(0, 8);
+  box.innerHTML = hits.length ? hits.map(x => `<button type="button" data-pick="${game}" data-name="${escName(x.item.name)}">${escName(x.item.name)}</button>`).join("") : `<span class="empty">没有匹配的角色</span>`;
+  box.dataset.best = hits.length ? hits[0].item.name : "";
+}
+function addPicked(game, name) {
+  name = (name || "").trim();
+  if (!name) return;
+  const plan = loadPlan(game);
+  if (!plan.includes(name)) plan.push(name);
+  savePlan(game, plan);
+  refresh(game);
+  const input = document.getElementById(game + "-add");
+  if (input) input.value = "";
+  renderSuggest(game, "");
+}
+
+function refresh(game) { renderPlan(game); renderProgress(game); }
+document.addEventListener("click", (e) => {
+  const pick = e.target.closest("[data-pick]");
+  if (pick) { addPicked(pick.dataset.pick, pick.dataset.name); return; }
+  const move = e.target.closest("[data-move]");
+  if (move) {
+    const game = move.dataset.move;
+    const plan = loadPlan(game);
+    const i = Number(move.dataset.index);
+    const j = i + Number(move.dataset.dir);
+    if (j >= 0 && j < plan.length) { const tmp = plan[i]; plan[i] = plan[j]; plan[j] = tmp; savePlan(game, plan); refresh(game); }
+    return;
+  }
+  const del = e.target.closest("[data-remove]");
+  if (del) {
+    const game = del.dataset.remove;
+    const plan = loadPlan(game);
+    plan.splice(Number(del.dataset.index), 1);
+    savePlan(game, plan);
+    refresh(game);
+    return;
+  }
+  const ren = e.target.closest("[data-rename]");
+  if (ren) {
+    const game = ren.dataset.rename;
+    const plan = loadPlan(game);
+    const i = Number(ren.dataset.index);
+    const next = prompt("改成", plan[i]);
+    if (next && next.trim()) { plan[i] = next.trim(); savePlan(game, plan); refresh(game); }
+    return;
+  }
+  const chip = e.target.closest("[data-name]");
+  if (chip) { toggle(chip.dataset.game, chip.dataset.name); renderProgress(chip.dataset.game); return; }
+  const add = e.target.closest("[data-add]");
+  if (add) {
+    const input = document.getElementById(add.dataset.add+"-add");
+    const box = document.getElementById(add.dataset.add+"-suggest");
+    const best = box && box.dataset.best;
+    const typed = input.value.trim();
+    if (best) addPicked(add.dataset.add, best);
+    else if (/[\u4e00-\u9fff]/.test(typed)) addPicked(add.dataset.add, typed);
+  }
+});
+document.querySelectorAll(".add input").forEach(input => {
+  input.addEventListener("input", () => renderSuggest(input.id.replace("-add",""), input.value));
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      const game = input.id.replace("-add","");
+      const box = document.getElementById(game + "-suggest");
+      const best = box && box.dataset.best;
+      const typed = input.value.trim();
+      const known = rosterOf(game).some(item => item.name === typed);
+      if (best) addPicked(game, best);
+      else if (known || /[\u4e00-\u9fff]/.test(typed)) addPicked(game, typed);
+    }
+  });
+});
+
+const events = EVENTS;
+
+let view = new Date(2026, 11, 1);
+const today = "2026-12-23";
+function ymd(d) {
+  const y=d.getFullYear(), m=String(d.getMonth()+1).padStart(2,"0"), day=String(d.getDate()).padStart(2,"0");
+  return `${y}-${m}-${day}`;
+}
+function renderCal() {
+  const y = view.getFullYear(), m = view.getMonth();
+  document.getElementById("monthLabel").textContent = `${y} 年 ${m+1} 月`;
+  const first = new Date(y, m, 1);
+  const startPad = (first.getDay()+6)%7;
+  const days = new Date(y, m+1, 0).getDate();
+  const cells = ["一","二","三","四","五","六","日"].map(d => `<div class="dow">${d}</div>`);
+  for (let i=0;i<startPad;i++) cells.push(`<div></div>`);
+  for (let d=1; d<=days; d++) {
+    const key = ymd(new Date(y, m, d));
+    const hits = events.filter(ev => ev.start <= key && key <= ev.end);
+    const show = hits.slice(0, 5);
+    const extra = hits.length - show.length;
+    cells.push(`<div class="day ${key===today?"today":""}"><div class="n">${d}</div>${show.map(ev => `<div class="ev ${ev.game}" title="${ev.name}${ev.start===key?" 开始":""}">${ev.start===key?"▸ ":""}${ev.name}</div>`).join("")}${extra>0?`<div class="n">+${extra}</div>`:""}</div>`);
+  }
+  document.getElementById("cal").innerHTML = cells.join("");
+}
+if (document.getElementById("prev")) document.getElementById("prev").onclick = () => { view = new Date(view.getFullYear(), view.getMonth()-1, 1); renderCal(); };
+if (document.getElementById("next")) document.getElementById("next").onclick = () => { view = new Date(view.getFullYear(), view.getMonth()+1, 1); renderCal(); };
+
+["hsr","r1999","zzz"].filter(g => document.getElementById(g+"-progress")).forEach(g => { renderProgress(g); renderPlan(g); });
+if (document.getElementById("cal")) renderCal();
+</script>
+
+<script>
+(function () {
+  const game = document.body.dataset.game;
+  const form = document.getElementById("taskForm");
+  if (!game || !form) return;
+  function esc(s) { return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+  function fmtTime(iso) { try { return new Date(iso).toLocaleString("zh-CN", {timeZone:"America/Los_Angeles", month:"numeric", day:"numeric", hour:"2-digit", minute:"2-digit", hour12:false}); } catch { return iso; } }
+  async function loadTasks() {
+    const ul = document.getElementById("taskList");
+    ul.innerHTML = "<li>读取中…</li>";
+    try {
+      const r = await fetch("api/tasks?game=" + game, {cache:"no-store"});
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      const data = await r.json();
+      const items = (data.items || []).filter(t => t.kind !== "plan");
+      ul.innerHTML = items.length ? items.map(t => '<li><time>' + esc(fmtTime(t.created)) + '</time><span>' + esc(t.text) + '</span></li>').join("") : "<li>还没有发布过任务</li>";
+    } catch (e) {
+      ul.innerHTML = "<li>暂时读不到已发布的任务（" + esc(e.message) + "）</li>";
+    }
+  }
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const text = document.getElementById("taskText").value.trim();
+    const st = document.getElementById("taskStatus");
+    if (!text) { st.textContent = "请先写任务内容"; st.className = "status err"; return; }
+    const btn = document.getElementById("taskSend"); btn.disabled = true;
+    st.textContent = "提交中…"; st.className = "status";
+    try {
+      const r = await fetch("api/tasks", {method:"POST", headers:{"content-type":"application/json"}, body: JSON.stringify({game, kind:"task", text})});
+      const data = await r.json().catch(() => ({}));
+      if (!r.ok || !data.ok) throw new Error(data.error || ("HTTP " + r.status));
+      st.textContent = "已提交，已保存到服务器"; st.className = "status ok";
+      document.getElementById("taskText").value = "";
+      loadTasks();
+    } catch (err) {
+      st.textContent = "提交失败：" + err.message + "（内容还在输入框里）"; st.className = "status err";
+    } finally { btn.disabled = false; }
+  });
+  loadTasks();
+})();
+</script>
+</body>
+</html>

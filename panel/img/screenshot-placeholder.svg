@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540" viewBox="0 0 960 540">
+  <rect width="960" height="540" fill="#0c0d16"/>
+  <rect x="8" y="8" width="944" height="524" rx="12" fill="none" stroke="#2a2c40" stroke-width="2" stroke-dasharray="10 8"/>
+  <text x="480" y="262" text-anchor="middle" fill="#8d90a3" font-family="sans-serif" font-size="34">每日截图占位</text>
+  <text x="480" y="306" text-anchor="middle" fill="#5d6075" font-family="sans-serif" font-size="20">Daily screenshot placeholder</text>
+</svg>

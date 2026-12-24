@@ -139,6 +139,10 @@ Windows 用户可以用上面「让 AI 帮你安装」的提示词，让 AI 检�
 - [M9A](https://github.com/MAA1999/M9A)：重返未来：1999 自动化。我们在它外面写了后台日常、养成队列和日志检查脚本，放在 `r1999/`。M9A 自身的任务和资源文件没有改动，因此这里不重复收录它的程序本体。M9A 遵循 AGPL-3.0。
 - [ZenlessZoneZero-OneDragon](https://github.com/OneDragon-Anything/ZenlessZoneZero-OneDragon)：绝区零日常流程的参考。`zzz/` 里的脚本是我们自己写的。
 
+## 养成面板模板
+
+[panel/](panel/) 是一个三游戏养成面板的网页模板（首页、三个游戏详情页、活动日历、养成规划槽、角色模糊搜索和 Cloudflare Pages worker），账号数据已去掉，每日截图用占位图代替。维护方法见 [panel/PANEL_FOR_AI.md](panel/PANEL_FOR_AI.md)。实际使用的面板是私有部署，本仓库不托管它。
+
 ## 许可
 
 [MIT](LICENSE)。StarRailCopilot、M9A、MuMuPlayer Pro 等上游项目遵循其各自的许可证。
