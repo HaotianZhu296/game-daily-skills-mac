@@ -166,7 +166,9 @@ else
     sleep 3
     # 2026-12-23 05:18: cold-started manager answered every 'open' with userUnauthroized / invalidUser
     # and never recovered by retrying; a freshly restarted manager launched the instance at once.
-    if echo "$OUT" | grep -qiE 'unauth|invalidUser'; then
+    # 2026-12-23 17:45: right after the previous run quit the manager, a fresh manager answered
+    # every 'open' with RemoteWebServerError.invalidParams and never recovered by retrying.
+    if echo "$OUT" | grep -qiE 'unauth|invalidUser|invalidParams'; then
       AUTH_FAILS=$((AUTH_FAILS+1))
     else
       AUTH_FAILS=0
@@ -174,7 +176,7 @@ else
     if [ "$AUTH_FAILS" -ge 3 ] && [ "$AUTH_RESTARTS" -lt 2 ]; then
       AUTH_RESTARTS=$((AUTH_RESTARTS+1))
       AUTH_FAILS=0
-      log "MuMu keeps refusing to launch (unauthorized/invalidUser); restarting MuMuPlayer Pro manager (restart $AUTH_RESTARTS/2)"
+      log "MuMu keeps refusing to launch (unauthorized/invalidUser/invalidParams); restarting MuMuPlayer Pro manager (restart $AUTH_RESTARTS/2)"
       osascript -e "tell application \"${MUMU_APP}\" to quit" >/dev/null 2>&1 || true
       for j in $(seq 1 20); do pgrep -xq "MuMuPlayer Pro" || break; sleep 1; done
       if pgrep -xq "MuMuPlayer Pro"; then pkill -x "MuMuPlayer Pro" 2>/dev/null || true; sleep 2; fi
