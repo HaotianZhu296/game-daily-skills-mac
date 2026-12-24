@@ -469,6 +469,12 @@ prepare_game(){
         "$ADB" -s "$ADDR" shell input keyevent KEYCODE_BACK >/dev/null 2>&1; sleep 3; continue
       fi
     fi
+    # Profile page (个性签名/MOTTO/Collection): prepare used to idle here until timeout
+    # (2026-12-23 verify). Back out with the top-left arrow; ensure_main already does this.
+    if grep -qE "个性签名|MOTTO" "$txt" && grep -qiE "Collection|成就" "$txt"; then
+      log "prepare: profile page detected -> tap back arrow (0.037,0.065)"
+      tap_norm 0.037 0.065; sleep 3; continue
+    fi
     if grep -q "活动公告" "$txt"; then
       log "prepare: announcement popup -> tap close"
       tap_norm 0.91 0.15; sleep 2; continue

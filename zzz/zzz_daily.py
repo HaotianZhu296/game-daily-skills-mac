@@ -246,12 +246,34 @@ def launch_and_enter_game(timeout_s: int = 240) -> bool:
     return is_overworld(boxes)
 
 
+def save_banner_screenshot(boxes: List[OcrBox]) -> None:
+    """Keep today's Signal Search (banner) screenshot as ~/ZZZDaily/log/banner-YYYYMMDD.png.
+
+    Uses the frame already captured for the Polychrome reading; no extra taps.
+    Only saves when the frame looks like the Signal Search screen. Never raises.
+    """
+    try:
+        import shutil
+        if not has_text(boxes, r"signal\s*search|details|custom\s*search"):
+            log("BANNER_SKIP not_on_signal_search")
+            return
+        dst_dir = os.path.expanduser("~/ZZZDaily/log")
+        os.makedirs(dst_dir, exist_ok=True)
+        dst = os.path.join(dst_dir, "banner-" + time.strftime("%Y%m%d") + ".png")
+        shutil.copyfile(os.path.join(TMP_DIR, "polychrome.png"), dst + ".tmp.png")
+        os.replace(dst + ".tmp.png", dst)
+        log(f"BANNER_SAVED {dst}")
+    except Exception as e:
+        log(f"BANNER_SKIP error={e}")
+
+
 def read_polychrome() -> Optional[int]:
     """Reads Polychrome from Signal Search top bar (00000074 format). NEVER touches pull buttons."""
     if not ensure_overworld():
         return None
     tap(1048, 60, 2.8)
     boxes = screencap_ocr("polychrome")
+    save_banner_screenshot(boxes)
     poly: Optional[int] = None
     cands = [b for b in boxes if 0.62 <= b.x <= 0.78 and 0.02 <= b.y <= 0.10]
     for b in cands:
@@ -445,8 +467,9 @@ def do_video_store() -> str:
             tap(conf[0].cx if conf else 664, conf[0].cy if conf else 436, 2.0)
             continue
 
-        if has_text(boxes, r"prosperous store opening|prosperous"):
-            log("Video store confirmed open (prosperous store opening)!")
+        # Success dialogs seen: "prosperous store opening" and (2026-12-23) "Operating with integrity, every Denny counts!"
+        if has_text(boxes, r"prosperous store opening|prosperous|operating with integrity|every denny counts"):
+            log("Video store confirmed open!")
             conf = find_boxes(boxes, r"^confirm$", (0.3, 0.8), (0.5, 0.75))
             tap(conf[0].cx if conf else 640, conf[0].cy if conf else 420, 2.5)
             opened = True
@@ -600,8 +623,17 @@ def do_scratch_or_surprise() -> str:
             return "already_done"
         if has_text(boxes, r"card\s+exchange"):
             log("Mr. Roar Surprise Box UI -> tapping box (735, 325)...")
-            tap(735, 325, 2.5)
-            tap(640, 600, 2.0)
+            tap(735, 325, 3.5)
+            for _ in range(5):
+                b2 = screencap_ocr("surprise_reveal")
+                conf = find_boxes(b2, r"^confirm$", (0.35, 0.75), (0.55, 0.90))
+                if conf:
+                    log("Mr. Roar Surprise Box reveal -> Confirm")
+                    tap(conf[0].cx, conf[0].cy, 2.0)
+                    continue
+                if has_text(b2, r"card\s+exchange|already claimed|come back tomorrow"):
+                    break
+                tap(640, 615, 1.8)
             tap(90, 42, 1.5)
             break
         if has_text(boxes, r"scratch"):
@@ -624,12 +656,21 @@ def do_scratch_or_surprise() -> str:
 
 def claim_errands_and_ridu_weekly() -> Optional[int]:
     log("=== Task: Claim Daily Errands (400 pts) & Ridu Weekly ===")
-    _, boxes = open_compendium_errands()
-    pts, _ = read_engagement_state("errands_engagement")
+    boxes = []
+    pts = None
+    for attempt in range(3):
+        _, boxes = open_compendium_errands()
+        pts, _ = read_engagement_state("errands_engagement")
+        if pts is not None:
+            break
+        log(f"Errands screen not ready (attempt {attempt + 1}/3), returning to overworld and retrying...")
+        ensure_overworld(6)
     log(f"Current Errands Engagement (from milestones) = {pts}")
-    for x in (490, 685, 880, 1070):
-        tap(x, 190, 0.8)
-    tap(640, 650, 1.0)
+    # Tap rightmost milestone first (claims all reached milestones at once), then sweep others,
+    # dismissing any reward popup after each tap.
+    for x in (1070, 880, 685, 490):
+        tap(x, 190, 1.2)
+        tap(640, 650, 0.8)
     rw = find_boxes(boxes, r"ridu\s+weekly", (0.15, 0.40), (0.75, 0.90))
     if rw:
         tap(rw[0].cx, rw[0].cy, 2.0)
