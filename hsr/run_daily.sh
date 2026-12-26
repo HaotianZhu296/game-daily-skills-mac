@@ -104,7 +104,14 @@ INSTANCE_PRE=0
 HIDE_LOOP_PID=""
 cleanup() {
   [ -n "$HIDE_LOOP_PID" ] && kill "$HIDE_LOOP_PID" >/dev/null 2>&1
-  # After this game's daily finishes, close MuMu even if it was already running.
+  # Combined order is Star Rail, then ZZZ, then Reverse:1999.
+  # Keep MuMu open while a later game today still needs it. Close only when none remain.
+  _today="$(date +%Y-%m-%d)"
+  _zzz_done=0
+  _r1999_done=0
+  grep -q "^${_today} OK" "$HOME/ZZZDaily/log/daily_done.log" 2>/dev/null && _zzz_done=1
+  grep -q "run_daily end (rc=0)" "$HOME/M9A/logs/daily-$(date +%Y%m%d).log" 2>/dev/null && _r1999_done=1
+  if [ "$_zzz_done" -eq 1 ] && [ "$_r1999_done" -eq 1 ]; then
   log "Closing MuMu instance 0 after this daily..."
   "$MUMU" close 0 >> "$LOG_FILE" 2>&1 || true
   sleep 3
@@ -116,6 +123,9 @@ cleanup() {
       log "MuMuPlayer Pro manager still running; sending TERM"
       pkill -TERM -x "MuMuPlayer Pro" 2>/dev/null || true
     fi
+  fi
+  else
+    log "Leaving MuMu open for a later game today (zzz_done=${_zzz_done} r1999_done=${_r1999_done})"
   fi
   mv -f "$PID_FILE" "$HOME/.Trash/run_daily.pid.$(date +%s)" 2>/dev/null || true
   release_mumu_lock

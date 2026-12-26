@@ -276,4 +276,4 @@ grep -E "Running task: dungeon|DungeonList\(|SUMMARY |JADES |FARM_PLAN" "$HOME/S
 - **SRC 更新源**：`https://api.github.com/repos/LmeSzinc/StarRailCopilot/commits?sha=master&per_page=5`（SRC 按 `master` 提交滚动更新，不看 `/releases`）。
 - **更新后处理**：大版本维护结束后，在后台更新 MuMu 内游戏客户端与 SRC（注意保留本地 Planner 补丁或合并冲突），启动一次清掉更新后的额外弹窗/协议页，再做一次完整验证；若公告含需要用户手打的限时活动或剧情，及时汇总截止时间提醒用户。
 
-- 游戏日常跑完后自己关闭 MuMuPlayer Pro，包括管理进程。后面的游戏如果发现 MuMu 已经开着，也不能因此把它留着。最后一个游戏结束后 MuMu 必须是关闭的。收尾由我自己做，不留给 Haotian 关（2026-12-26 14:08 PT：「以后跑完游戏你就把他关掉」「但是你自己没有做收尾工作」）。
+- 三个日常连续跑时，MuMu 只打开一次，中间不要关。星铁结束后如果绝区零或 1999 今天还没跑完，就保持 MuMu 开着。绝区零结束后如果 1999 今天还没跑完，也保持开着。最后一个还需要跑的游戏结束后，自己关闭 MuMuPlayer Pro，包括管理进程。不要每个游戏结束都关一次再打开。收尾由我自己做，不留给 Haotian 关（2026-12-26 14:08 PT：「以后跑完游戏你就把他关掉」「但是你自己没有做收尾工作」）。

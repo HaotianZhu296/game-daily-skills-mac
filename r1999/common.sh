@@ -273,7 +273,7 @@ cleanup_all(){
   [ -n "$HIDE_LOOP_PID" ] && kill "$HIDE_LOOP_PID" >/dev/null 2>&1 || true
   # M9A GUI can exit while its agent process stays behind.
   pkill -TERM -f "$M9A_DIR/agent/main.py" 2>/dev/null || true
-  # After this game's daily finishes, close MuMu even if it was already running.
+  # Reverse:1999 is last in the combined order, so close MuMu after it finishes.
   log "cleanup: closing MuMu instance 0 after this daily"
   "$MUMU" close 0 >> "$LOG" 2>&1 || true
   sleep 3
