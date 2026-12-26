@@ -368,37 +368,112 @@ def sh(args, timeout=30):
     except Exception as e:
         return f"ERR {e}"
 
-def emulator_ok():
+import os as _emu_os, re as _emu_re
+_SERIAL_FILE = _emu_os.path.join(_emu_os.path.dirname(jade_file), ".daily_serial")
+_EMU_RECOVER_COUNT = 0
+_EMU_RECOVER_MAX = 6
+_IN_EMU_RECOVER = False
+
+def _sync_serial_from_info(info, dev=None):
+    """Refresh dynamic ADB port if MuMu restarted on a different port."""
+    global SERIAL
+    m = _emu_re.search(r'"adb_port"\s*:\s*(\d+)', info or "")
+    if not m:
+        return SERIAL
+    new_serial = f"127.0.0.1:{m.group(1)}"
+    if new_serial != SERIAL:
+        print(f"=== MuMu ADB port changed: {SERIAL} -> {new_serial} ===", flush=True)
+        SERIAL = new_serial
+        try:
+            with open(_SERIAL_FILE, "w", encoding="utf-8") as sf:
+                sf.write(SERIAL + "\n")
+        except Exception as _e:
+            print(f"warn: cannot write {_SERIAL_FILE}: {_e}", flush=True)
+        try:
+            c = json.load(open(CFG, encoding="utf-8"))
+            if c["Alas"]["Emulator"]["Serial"] != SERIAL:
+                c["Alas"]["Emulator"]["Serial"] = SERIAL
+                json.dump(c, open(CFG, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+        except Exception as _e:
+            print(f"warn: cannot sync Serial to {CFG}: {_e}", flush=True)
+    if dev is not None and getattr(dev, "serial", None) != SERIAL:
+        try:
+            dev.serial = SERIAL
+            if hasattr(dev, "config") and getattr(dev.config, "Emulator_Serial", None) != SERIAL:
+                dev.config.Emulator_Serial = SERIAL
+            for _k in ("port", "adb", "adb_client"):
+                dev.__dict__.pop(_k, None)
+        except Exception as _e:
+            print(f"warn: cannot update device serial: {_e}", flush=True)
+    return SERIAL
+
+def emulator_ok(dev=None):
     info = sh([MUMU, "info", "0"])
     if '"state" : "running"' not in info:
         return False
+    _sync_serial_from_info(info, dev=dev)
     sh([ADB, "connect", SERIAL])
     return sh([ADB, "-s", SERIAL, "shell", "getprop", "sys.boot_completed"]).strip().startswith("1")
 
-def ensure_emulator():
-    """If the MuMu instance died / ADB dropped, relaunch it (hidden) and wait for boot."""
-    if emulator_ok():
+def ensure_emulator(dev=None):
+    """If the MuMu instance died / ADB dropped, relaunch it (hidden), refresh port, and wait for boot."""
+    global _EMU_RECOVER_COUNT, _IN_EMU_RECOVER
+    if emulator_ok(dev=dev):
         return True
-    print("=== emulator/ADB unavailable; relaunching MuMu instance 0 ===", flush=True)
-    sh([MUMU, "hide"])
-    for i in range(20):
-        info = sh([MUMU, "info", "0"])
-        if '"state" : "running"' in info or '"state" : "starting"' in info:
-            break
-        sh([MUMU, "open", "0"])
+    if _IN_EMU_RECOVER:
+        return False
+    if _EMU_RECOVER_COUNT >= _EMU_RECOVER_MAX:
+        print(f"=== emulator recovery cap reached ({_EMU_RECOVER_MAX}); not relaunching ===", flush=True)
+        return False
+    _IN_EMU_RECOVER = True
+    _EMU_RECOVER_COUNT += 1
+    try:
+        print(f"=== emulator/ADB unavailable; relaunching/waiting for MuMu instance 0 (recovery {_EMU_RECOVER_COUNT}/{_EMU_RECOVER_MAX}) ===", flush=True)
         sh([MUMU, "hide"])
-        time.sleep(3)
-    for i in range(90):
-        sh([MUMU, "hide"])
-        if emulator_ok():
-            for st in range(1, 6):
-                sh([ADB, "-s", SERIAL, "shell", "cmd", "media_session", "volume", "--stream", str(st), "--set", "0"])
-            print(f"=== MuMu instance 0 back online ({i}) ===", flush=True)
-            time.sleep(5)
-            return True
-        time.sleep(2)
-    print("=== MuMu instance 0 could not be brought back ===", flush=True)
-    return False
+        for i in range(20):
+            info = sh([MUMU, "info", "0"])
+            if '"state" : "running"' in info or '"state" : "starting"' in info:
+                break
+            sh([MUMU, "open", "0"])
+            sh([MUMU, "hide"])
+            time.sleep(3)
+        for i in range(90):
+            sh([MUMU, "hide"])
+            if emulator_ok(dev=dev):
+                for st in range(1, 6):
+                    sh([ADB, "-s", SERIAL, "shell", "cmd", "media_session", "volume", "--stream", str(st), "--set", "0"])
+                print(f"=== MuMu instance 0 back online ({i}, serial={SERIAL}) ===", flush=True)
+                time.sleep(5)
+                return True
+            time.sleep(2)
+        print("=== MuMu instance 0 could not be brought back ===", flush=True)
+        return False
+    finally:
+        _IN_EMU_RECOVER = False
+
+def _install_adb_reconnect_hook():
+    """Recover MuMu in-place on ADB disconnect so restart does not abort into Request human takeover."""
+    try:
+        from module.device.connection import Connection as _Conn
+        if getattr(_Conn, "_mumu_reconnect_hook_installed", False):
+            return
+        _orig_reconnect = _Conn.adb_reconnect
+
+        def _wrapped_reconnect(self, *args, **kwargs):
+            try:
+                if not emulator_ok(dev=self):
+                    print("=== ADB reconnect intercepted: emulator/ADB offline -> recovering in-place ===", flush=True)
+                    ensure_emulator(dev=self)
+            except Exception as _e:
+                print(f"warn: in-place emulator recovery error: {_e}", flush=True)
+            return _orig_reconnect(self, *args, **kwargs)
+
+        _Conn.adb_reconnect = _wrapped_reconnect
+        _Conn._mumu_reconnect_hook_installed = True
+    except Exception as _e:
+        print(f"ADB_HOOK_ERROR {_e}", flush=True)
+
+_install_adb_reconnect_hook()
 
 TASK_BIND = {
     "restart": "Restart",

@@ -1,0 +1,132 @@
+--- a/resource/base/pipeline/awards.json
++++ b/resource/base/pipeline/awards.json
+@@ -439,10 +439,10 @@
+         },
+         "post_wait_freezes": 200,
+         "next": [
++            "[JumpBack]ObtainedAwards",
+             "[JumpBack]Sub_CollectDailyAwards",
+             "WeeklyAwardsBadge",
+             "HomeFlag",
+-            "[JumpBack]ObtainedAwards",
+             "[JumpBack]BackButton"
+         ]
+     },
+@@ -464,7 +464,11 @@
+         },
+         "action": {
+             "type": "Click"
+-        }
++        },
++        "post_delay": 1500,
++        "next": [
++            "[JumpBack]ObtainedAwards"
++        ]
+     },
+     "WeeklyAwardsBadge": {
+         "recognition": {
+@@ -484,11 +488,11 @@
+             "type": "Click"
+         },
+         "next": [
++            "[JumpBack]ObtainedAwards",
+             "[JumpBack]Sub_CollectDailyAwards",
+             "WeeklyAwardsBadge",
+             "WeeklyAwardsCompleted",
+             "HomeFlag",
+-            "[JumpBack]ObtainedAwards",
+             "[JumpBack]BackButton"
+         ]
+     },
+@@ -687,7 +691,11 @@
+         },
+         "action": {
+             "type": "Click"
+-        }
++        },
++        "post_delay": 1000,
++        "next": [
++            "[JumpBack]ObtainedAwards"
++        ]
+     },
+     "NoJukeboxAwards": {
+         "recognition": {
+@@ -1288,6 +1296,7 @@
+             }
+         },
+         "next": [
++            "[JumpBack]ObtainedAwards",
+             "[JumpBack]Sub_CollectJukebox",
+             "[JumpBack]CarnivalClaimAllButton",
+             "[JumpBack]CarnivalClaimTask",
+@@ -1295,7 +1304,6 @@
+             "[JumpBack]CarnivalOpenDiscTime",
+             "[JumpBack]CarnivalOpenDiscTimeButton",
+             "HomeFlag",
+-            "[JumpBack]ObtainedAwards",
+             "[JumpBack]BackButton",
+             "[JumpBack]Sub_JukeboxBadge_CarnivalAlbum_FashionSilhouetteSpecial"
+         ]
+@@ -1351,7 +1359,10 @@
+             }
+         },
+         "action": { "type": "Click" },
+-        "post_delay": 800
++        "post_delay": 800,
++        "next": [
++            "[JumpBack]ObtainedAwards"
++        ]
+     },
+     "CarnivalClaimTask": {
+         "desc": "典藏母盘任务列表右侧的单个领取",
+@@ -1364,7 +1375,10 @@
+             }
+         },
+         "action": { "type": "Click" },
+-        "post_delay": 800
++        "post_delay": 800,
++        "next": [
++            "[JumpBack]ObtainedAwards"
++        ]
+     },
+     "CarnivalClaimOneButton": {
+         "desc": "典藏母盘右侧单个领取：OCR 认不出领取时用按钮模板",
+@@ -1378,7 +1392,10 @@
+             }
+         },
+         "action": { "type": "Click" },
+-        "post_delay": 800
++        "post_delay": 800,
++        "next": [
++            "[JumpBack]ObtainedAwards"
++        ]
+     },
+ 
+     "CarnivalOpenDiscTime": {
+@@ -1394,6 +1411,7 @@
+         "action": { "type": "Click" },
+         "post_delay": 1200,
+         "next": [
++            "[JumpBack]ObtainedAwards",
+             "[JumpBack]Sub_CollectJukebox",
+             "[JumpBack]CarnivalClaimAllButton",
+             "[JumpBack]CarnivalClaimTask",
+@@ -1417,6 +1435,7 @@
+         "action": { "type": "Click" },
+         "post_delay": 1200,
+         "next": [
++            "[JumpBack]ObtainedAwards",
+             "[JumpBack]Sub_CollectJukebox",
+             "[JumpBack]CarnivalClaimAllButton",
+             "[JumpBack]CarnivalClaimTask",
+@@ -1438,6 +1457,9 @@
+             }
+         },
+         "action": { "type": "Click" },
+-        "post_delay": 800
++        "post_delay": 800,
++        "next": [
++            "[JumpBack]ObtainedAwards"
++        ]
+     }
+ }
