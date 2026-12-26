@@ -218,3 +218,5 @@ python3 ~/M9A/farm_plan/farm_manager.py ack-notify [角色名]
 - **备源**：官方 X `@Reverse1999_GL`。
 - **M9A 更新源**：`https://api.github.com/repos/MAA1999/M9A/releases/latest`（macOS ARM64 包名为 `M9A-macos-aarch64-v*-MFAA.tar.gz`）。
 - **更新后处理**：大版本维护结束后，在后台更新 MuMu 内客户端与 M9A（保留本地 `common.sh`、`run_daily.sh`、`farm_plan` 与实例配置），启动一次清掉更新弹窗并做完整验证；若公告含需要用户手打的限时活动，汇总截止时间提醒用户。
+
+- 游戏日常跑完后自己关闭 MuMuPlayer Pro，包括管理进程。后面的游戏如果发现 MuMu 已经开着，也不能因此把它留着。最后一个游戏结束后 MuMu 必须是关闭的。收尾由我自己做，不留给 Haotian 关（2026-12-26 14:08 PT：「以后跑完游戏你就把他关掉」「但是你自己没有做收尾工作」）。

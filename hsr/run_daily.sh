@@ -104,16 +104,17 @@ INSTANCE_PRE=0
 HIDE_LOOP_PID=""
 cleanup() {
   [ -n "$HIDE_LOOP_PID" ] && kill "$HIDE_LOOP_PID" >/dev/null 2>&1
-  if [ "$INSTANCE_PRE" -eq 0 ]; then
-    log "Closing MuMu instance 0..."
-    "$MUMU" close 0 >> "$LOG_FILE" 2>&1 || true
-  fi
-  if [ "$MANAGER_PRE" -eq 0 ]; then
-    # manager was not running before us: quit it gracefully (only if no instance is running)
-    sleep 3
-    if ! "$MUMU" info 0 2>/dev/null | grep -q '"state" : "running"'; then
-      log "Quitting MuMuPlayer Pro manager (it was not running before this run)..."
-      osascript -e "tell application \"${MUMU_APP}\" to quit" >/dev/null 2>&1 || true
+  # After this game's daily finishes, close MuMu even if it was already running.
+  log "Closing MuMu instance 0 after this daily..."
+  "$MUMU" close 0 >> "$LOG_FILE" 2>&1 || true
+  sleep 3
+  if ! "$MUMU" info 0 2>/dev/null | grep -q '"state" : "running"'; then
+    log "Quitting MuMuPlayer Pro manager after this daily..."
+    osascript -e "tell application \"${MUMU_APP}\" to quit" >/dev/null 2>&1 || true
+    sleep 2
+    if pgrep -xq "MuMuPlayer Pro"; then
+      log "MuMuPlayer Pro manager still running; sending TERM"
+      pkill -TERM -x "MuMuPlayer Pro" 2>/dev/null || true
     fi
   fi
   mv -f "$PID_FILE" "$HOME/.Trash/run_daily.pid.$(date +%s)" 2>/dev/null || true

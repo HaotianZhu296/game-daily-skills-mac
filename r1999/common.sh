@@ -271,17 +271,19 @@ cleanup_all(){
   pgrep -f "$MFAA_BIN" >/dev/null && { log "M9A did not exit, SIGKILL"; pkill -KILL -f "$MFAA_BIN" 2>/dev/null || true; }
   for p in $GAME_PKGS; do "$ADB" -s "$ADDR" shell am force-stop "$p" >/dev/null 2>&1 || true; done
   [ -n "$HIDE_LOOP_PID" ] && kill "$HIDE_LOOP_PID" >/dev/null 2>&1 || true
-  if [ "${INSTANCE_PRE:-0}" -eq 1 ]; then
-    log "cleanup: MuMu instance 0 was already running before this run -> leaving it open"
-  else
-    log "cleanup: closing MuMu instance 0"
-    "$MUMU" close 0 >> "$LOG" 2>&1 || true
-  fi
-  if [ "${MANAGER_PRE:-0}" -eq 0 ]; then
-    sleep 3
-    if ! "$MUMU" info 0 2>/dev/null | grep -q '"state" : "running"'; then
-      log "cleanup: quitting MuMuPlayer Pro manager (not running before this run)"
-      osascript -e "tell application \"${MUMU_APP}\" to quit" >/dev/null 2>&1 || true
+  # M9A GUI can exit while its agent process stays behind.
+  pkill -TERM -f "$M9A_DIR/agent/main.py" 2>/dev/null || true
+  # After this game's daily finishes, close MuMu even if it was already running.
+  log "cleanup: closing MuMu instance 0 after this daily"
+  "$MUMU" close 0 >> "$LOG" 2>&1 || true
+  sleep 3
+  if ! "$MUMU" info 0 2>/dev/null | grep -q '"state" : "running"'; then
+    log "cleanup: quitting MuMuPlayer Pro manager after this daily"
+    osascript -e "tell application \"${MUMU_APP}\" to quit" >/dev/null 2>&1 || true
+    sleep 2
+    if pgrep -xq "MuMuPlayer Pro"; then
+      log "cleanup: MuMuPlayer Pro manager still running; sending TERM"
+      pkill -TERM -x "MuMuPlayer Pro" 2>/dev/null || true
     fi
   fi
   "$ADB" disconnect "$ADDR" >/dev/null 2>&1 || true

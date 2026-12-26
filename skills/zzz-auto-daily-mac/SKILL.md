@@ -164,3 +164,5 @@ grep -E "COMPLETED OK|FAILED|INCOMPLETE|SAFETY GUARD|Membership|Video store|Enga
   - 公告全文：`https://bbs-api-os.hoyolab.com/community/post/wapi/getPostFull?post_id=<id>`
 - **备源**：官方 X `@ZZZ_EN`。
 - **更新后处理**：大版本维护结束后，在后台更新 MuMu 内游戏客户端，启动一次清掉更新后的额外弹窗，再做一次完整验证；若界面文字或布局变化导致识别失败，对照 OneDragon 等开源项目的处理方式修复。
+
+- 游戏日常跑完后自己关闭 MuMuPlayer Pro，包括管理进程。后面的游戏如果发现 MuMu 已经开着，也不能因此把它留着。最后一个游戏结束后 MuMu 必须是关闭的。收尾由我自己做，不留给 Haotian 关（2026-12-26 14:08 PT：「以后跑完游戏你就把他关掉」「但是你自己没有做收尾工作」）。
